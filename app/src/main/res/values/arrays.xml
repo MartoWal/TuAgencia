@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Lista de Provincias de la República Argentina para el Formulario -->
+    <string-array name="provincias_argentinas">
+        <item>Ciudad Autónoma de Buenos Aires (CABA)</item>
+        <item>Buenos Aires</item>
+        <item>Catamarca</item>
+        <item>Chaco</item>
+        <item>Chubut</item>
+        <item>Córdoba</item>
+        <item>Corrientes</item>
+        <item>Entre Ríos</item>
+        <item>Formosa</item>
+        <item>Jujuy</item>
+        <item>La Pampa</item>
+        <item>La Rioja</item>
+        <item>Mendoza</item>
+        <item>Misiones</item>
+        <item>Neuquén</item>
+        <item>Río Negro</item>
+        <item>Salta</item>
+        <item>San Juan</item>
+        <item>San Luis</item>
+        <item>Santa Cruz</item>
+        <item>Santa Fe</item>
+        <item>Santiago del Estero</item>
+        <item>Tierra del Fuego</item>
+        <item>Tucumán</item>
+    </string-array>
+
+    <!-- Provincias para el Filtro del Catálogo (incluye "Todas") -->
+    <string-array name="provincias_filtro">
+        <item>Todas las provincias</item>
+        <item>Ciudad Autónoma de Buenos Aires (CABA)</item>
+        <item>Buenos Aires</item>
+        <item>Catamarca</item>
+        <item>Chaco</item>
+        <item>Chubut</item>
+        <item>Córdoba</item>
+        <item>Corrientes</item>
+        <item>Entre Ríos</item>
+        <item>Formosa</item>
+        <item>Jujuy</item>
+        <item>La Pampa</item>
+        <item>La Rioja</item>
+        <item>Mendoza</item>
+        <item>Misiones</item>
+        <item>Neuquén</item>
+        <item>Río Negro</item>
+        <item>Salta</item>
+        <item>San Juan</item>
+        <item>San Luis</item>
+        <item>Santa Cruz</item>
+        <item>Santa Fe</item>
+        <item>Santiago del Estero</item>
+        <item>Tierra del Fuego</item>
+        <item>Tucumán</item>
+    </string-array>
+
+    <!-- Marcas Principales para Filtro -->
+    <string-array name="marcas_filtro">
+        <item>Todas las marcas</item>
+        <item>Toyota</item>
+        <item>Volkswagen</item>
+        <item>Ford</item>
+        <item>Chevrolet</item>
+        <item>Renault</item>
+        <item>Fiat</item>
+        <item>Peugeot</item>
+        <item>Nissan</item>
+        <item>Honda</item>
+        <item>Citroën</item>
+        <item>Jeep</item>
+        <item>Audi</item>
+        <item>BMW</item>
+        <item>Mercedes-Benz</item>
+        <item>Hyundai</item>
+        <item>Kia</item>
+    </string-array>
+
+    <!-- Marcas Disponibles para Selección Múltiple -->
+    <string-array name="marcas_disponibles">
+        <item>Toyota</item>
+        <item>Volkswagen</item>
+        <item>Ford</item>
+        <item>Chevrolet</item>
+        <item>Renault</item>
+        <item>Fiat</item>
+        <item>Peugeot</item>
+        <item>Nissan</item>
+        <item>Honda</item>
+        <item>Citroën</item>
+        <item>Jeep</item>
+        <item>Audi</item>
+        <item>BMW</item>
+        <item>Mercedes-Benz</item>
+        <item>Hyundai</item>
+        <item>Kia</item>
+        <item>Multimarca</item>
+    </string-array>
+
+    <!-- Motivos para Agendar Turno / Visita Programada -->
+    <string-array name="motivos_turno">
+        <item>Conocer los modelos en salón</item>
+        <item>Posible compra de vehículo</item>
+        <item>Consignación de vehículo</item>
+        <item>Permuta / Cotización de usado</item>
+        <item>Prueba de manejo (Test Drive)</item>
+        <item>Asesoramiento comercial y financiación</item>
+        <item>Otro motivo</item>
+    </string-array>
+</resources>

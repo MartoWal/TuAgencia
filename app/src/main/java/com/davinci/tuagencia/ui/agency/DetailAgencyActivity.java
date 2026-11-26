@@ -1,0 +1,286 @@
+package com.davinci.tuagencia.ui.agency;
+
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.MenuItem;
+import android.view.View;
+import android.widget.RatingBar;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
+import androidx.core.content.ContextCompat;
+
+import com.davinci.tuagencia.R;
+import com.davinci.tuagencia.data.AgencyDAO;
+import com.davinci.tuagencia.model.Agency;
+import com.davinci.tuagencia.ui.appointment.AppointmentsActivity;
+import com.davinci.tuagencia.ui.appointment.RequestAppointmentActivity;
+import com.davinci.tuagencia.util.AppExecutors;
+import com.davinci.tuagencia.util.GeoLocationHelper;
+import com.davinci.tuagencia.util.SessionManager;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
+import java.util.Locale;
+
+/**
+ * Pantalla de Detalle de Concesionaria (Clase 06).
+ * Conecta directamente con la app de Google Maps mediante Intent Implícito,
+ * y permite llamadas telefónicas, navegación web, edición y eliminación.
+ */
+public class DetailAgencyActivity extends AppCompatActivity {
+
+    public static final String EXTRA_AGENCY_ID = "AGENCY_ID";
+
+    private Toolbar toolbar;
+    private TextView tvName, tvFleetType, tvRatingText, tvAddress, tvCityProvince;
+    private TextView tvPhone, tvEmail, tvWeb, tvBrands, tvLegalInfo;
+    private RatingBar ratingBar;
+    private MaterialButton btnOpenMapsFull, btnCall, btnEmail, btnWeb, btnEdit, btnDelete;
+    private MaterialButton btnRequestAppointment;
+
+    private AgencyDAO agencyDAO;
+    private SessionManager sessionManager;
+    private int agencyId = -1;
+    private Agency currentAgency = null;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_detail_agency);
+
+        agencyDAO = new AgencyDAO(this);
+        sessionManager = new SessionManager(this);
+        agencyId = getIntent().getIntExtra(EXTRA_AGENCY_ID, -1);
+
+        initViews();
+        setupToolbar();
+        setupListeners();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (agencyId > 0) {
+            loadAgencyDetails();
+        } else {
+            finish();
+        }
+    }
+
+    private void initViews() {
+        toolbar = findViewById(R.id.toolbarDetail);
+        tvName = findViewById(R.id.tvDetailAgencyName);
+        tvFleetType = findViewById(R.id.tvDetailFleetType);
+        tvRatingText = findViewById(R.id.tvDetailRatingText);
+        ratingBar = findViewById(R.id.ratingBarDetail);
+        tvAddress = findViewById(R.id.tvDetailAddress);
+        tvCityProvince = findViewById(R.id.tvDetailCityProvince);
+        tvPhone = findViewById(R.id.tvDetailPhone);
+        tvEmail = findViewById(R.id.tvDetailEmail);
+        tvWeb = findViewById(R.id.tvDetailWeb);
+        tvBrands = findViewById(R.id.tvDetailBrands);
+        tvLegalInfo = findViewById(R.id.tvDetailLegalInfo);
+
+        btnOpenMapsFull = findViewById(R.id.btnOpenGoogleMapsFull);
+        btnCall = findViewById(R.id.btnCallAgency);
+        btnEmail = findViewById(R.id.btnEmailAgency);
+        btnWeb = findViewById(R.id.btnWebAgency);
+        btnEdit = findViewById(R.id.btnDetailEdit);
+        btnDelete = findViewById(R.id.btnDetailDelete);
+        btnRequestAppointment = findViewById(R.id.btnRequestAppointment);
+    }
+
+    private void setupToolbar() {
+        setSupportActionBar(toolbar);
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+            getSupportActionBar().setDisplayShowHomeEnabled(true);
+        }
+    }
+
+    private void setupListeners() {
+        // Conexión principal con Google Maps (Requerimiento especial de la consigna)
+        btnOpenMapsFull.setOnClickListener(v -> {
+            if (currentAgency != null) {
+                GeoLocationHelper.openGoogleMaps(
+                        this,
+                        currentAgency.getNombre(),
+                        currentAgency.getDireccion(),
+                        currentAgency.getCiudad(),
+                        currentAgency.getProvincia(),
+                        currentAgency.getLatitud(),
+                        currentAgency.getLongitud()
+                );
+            }
+        });
+
+        // Intent Implícito: Llamada Telefónica (Clase 06)
+        btnCall.setOnClickListener(v -> {
+            if (currentAgency != null && currentAgency.getTelefono() != null && !currentAgency.getTelefono().isEmpty()) {
+                Intent dialIntent = new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + currentAgency.getTelefono().trim()));
+                startActivity(dialIntent);
+            } else {
+                Toast.makeText(this, getString(R.string.call_error), Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        // Intent Implícito: Correo Electrónico (Clase 06)
+        btnEmail.setOnClickListener(v -> {
+            if (currentAgency != null && currentAgency.getEmail() != null && !currentAgency.getEmail().isEmpty()) {
+                Intent emailIntent = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + currentAgency.getEmail().trim()));
+                try {
+                    startActivity(emailIntent);
+                } catch (Exception e) {
+                    Toast.makeText(this, getString(R.string.email_error), Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+
+        // Intent Implícito: Navegación Web (Clase 06)
+        btnWeb.setOnClickListener(v -> {
+            if (currentAgency != null && currentAgency.getWeb() != null && !currentAgency.getWeb().isEmpty()) {
+                String url = currentAgency.getWeb().trim();
+                if (!url.startsWith("http://") && !url.startsWith("https://")) {
+                    url = "https://" + url;
+                }
+                Intent webIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                try {
+                    startActivity(webIntent);
+                } catch (Exception e) {
+                    Toast.makeText(this, getString(R.string.browser_error), Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+
+        // Botón Modificar / Editar (CRUD)
+        btnEdit.setOnClickListener(v -> {
+            Intent intent = new Intent(DetailAgencyActivity.this, AddEditAgencyActivity.class);
+            intent.putExtra(AddEditAgencyActivity.EXTRA_AGENCY_ID, agencyId);
+            startActivity(intent);
+        });
+
+        // Botón Eliminar con confirmación AlertDialog (CRUD)
+        btnDelete.setOnClickListener(v -> confirmDeleteAgency());
+
+        // Botón Apartado: Solicitar Turno / Ver Turnos
+        btnRequestAppointment.setOnClickListener(v -> {
+            if (currentAgency == null) return;
+            boolean isOwner = sessionManager.isAgency() && currentAgency.getUserId() == sessionManager.getUserId();
+            if (isOwner) {
+                Intent intent = new Intent(DetailAgencyActivity.this, AppointmentsActivity.class);
+                startActivity(intent);
+            } else {
+                Intent intent = new Intent(DetailAgencyActivity.this, RequestAppointmentActivity.class);
+                intent.putExtra(RequestAppointmentActivity.EXTRA_AGENCY_ID, currentAgency.getId());
+                intent.putExtra(RequestAppointmentActivity.EXTRA_AGENCY_NAME, currentAgency.getNombre());
+                startActivity(intent);
+            }
+        });
+    }
+
+    private void loadAgencyDetails() {
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            currentAgency = agencyDAO.getById(agencyId);
+
+            AppExecutors.getInstance().mainThread().post(() -> {
+                if (currentAgency != null) {
+                    displayAgencyDetails(currentAgency);
+                } else {
+                    finish();
+                }
+            });
+        });
+    }
+
+    private void displayAgencyDetails(Agency a) {
+        tvName.setText(a.getNombre());
+        tvFleetType.setText(a.getTipoVehiculos());
+        ratingBar.setRating(a.getCalificacion());
+        tvRatingText.setText(String.format(Locale.getDefault(), "%.1f / 5.0", a.getCalificacion()));
+
+        // Configuración de estilo del Badge
+        String tipo = a.getTipoVehiculos();
+        if (tipo != null && tipo.contains("0km") && !tipo.contains("Usados")) {
+            tvFleetType.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_badge_new));
+            tvFleetType.setTextColor(ContextCompat.getColor(this, R.color.badge_new_car_text));
+        } else if (tipo != null && tipo.contains("Usados") && !tipo.contains("0km")) {
+            tvFleetType.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_badge_used));
+            tvFleetType.setTextColor(ContextCompat.getColor(this, R.color.badge_used_car_text));
+        } else {
+            tvFleetType.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_badge_both));
+            tvFleetType.setTextColor(ContextCompat.getColor(this, R.color.badge_both_text));
+        }
+
+        tvAddress.setText(a.getDireccion());
+        tvCityProvince.setText(String.format("%s, %s", a.getCiudad(), a.getProvincia()));
+
+        tvPhone.setText(a.getTelefono() != null && !a.getTelefono().isEmpty() ? a.getTelefono() : "No especificado");
+        btnCall.setVisibility(a.getTelefono() != null && !a.getTelefono().isEmpty() ? View.VISIBLE : View.GONE);
+
+        tvEmail.setText(a.getEmail() != null && !a.getEmail().isEmpty() ? a.getEmail() : "No especificado");
+        btnEmail.setVisibility(a.getEmail() != null && !a.getEmail().isEmpty() ? View.VISIBLE : View.GONE);
+
+        tvWeb.setText(a.getWeb() != null && !a.getWeb().isEmpty() ? a.getWeb() : "No especificado");
+        btnWeb.setVisibility(a.getWeb() != null && !a.getWeb().isEmpty() ? View.VISIBLE : View.GONE);
+
+        tvBrands.setText(getString(R.string.selected_brands_prefix, a.getMarcas()));
+
+        String legalText = "";
+        if (a.getRazonSocial() != null && !a.getRazonSocial().isEmpty()) {
+            legalText += "Razón Social: " + a.getRazonSocial();
+        }
+        if (a.getCuit() != null && !a.getCuit().isEmpty()) {
+            if (!legalText.isEmpty()) legalText += "\n";
+            legalText += "CUIT: " + a.getCuit();
+        }
+        tvLegalInfo.setText(legalText.isEmpty() ? "Sin datos societarios adicionales" : legalText);
+
+        boolean isOwnerAgency = sessionManager.isAgency() && a.getUserId() == sessionManager.getUserId();
+        if (isOwnerAgency) {
+            btnRequestAppointment.setText(R.string.btn_view_agency_appointments);
+        } else {
+            btnRequestAppointment.setText(R.string.btn_schedule_appointment);
+        }
+        boolean canEdit = sessionManager.isAdmin() || isOwnerAgency;
+        btnEdit.setVisibility(canEdit ? View.VISIBLE : View.GONE);
+        btnDelete.setVisibility(sessionManager.isAdmin() ? View.VISIBLE : View.GONE);
+    }
+
+    private void confirmDeleteAgency() {
+        if (currentAgency == null) return;
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.confirm_title)
+                .setMessage(getString(R.string.dialog_delete_agency_msg, currentAgency.getNombre()))
+                .setPositiveButton(R.string.btn_delete, (dialog, which) -> {
+                    AppExecutors.getInstance().diskIO().execute(() -> {
+                        int rows = agencyDAO.delete(agencyId);
+                        AppExecutors.getInstance().mainThread().post(() -> {
+                            if (rows > 0) {
+                                Toast.makeText(this, getString(R.string.agency_deleted_success), Toast.LENGTH_SHORT).show();
+                                finish();
+                            } else {
+                                Toast.makeText(this, getString(R.string.error_occurred), Toast.LENGTH_SHORT).show();
+                            }
+                        });
+                    });
+                })
+                .setNegativeButton(R.string.btn_cancel, null)
+                .show();
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        if (item.getItemId() == android.R.id.home) {
+            finish();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+}

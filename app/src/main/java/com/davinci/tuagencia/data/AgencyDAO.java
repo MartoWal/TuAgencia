@@ -1,0 +1,230 @@
+package com.davinci.tuagencia.data;
+
+import android.content.ContentValues;
+import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+
+import com.davinci.tuagencia.model.Agency;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Objeto de Acceso a Datos (DAO) para la entidad Concesionaria (Clase 09 y 12).
+ * Gestiona el CRUD temático principal y las consultas con filtros avanzados.
+ */
+public class AgencyDAO {
+
+    private final DatabaseHelper dbHelper;
+
+    public AgencyDAO(Context context) {
+        this.dbHelper = DatabaseHelper.getInstance(context);
+    }
+
+    /**
+     * Inserta una nueva concesionaria en la base de datos (CREATE).
+     */
+    public long insert(Agency agency) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(DatabaseHelper.COL_AGENCY_USER_ID, agency.getUserId());
+        values.put(DatabaseHelper.COL_AGENCY_NOMBRE, agency.getNombre());
+        values.put(DatabaseHelper.COL_AGENCY_RAZON_SOCIAL, agency.getRazonSocial());
+        values.put(DatabaseHelper.COL_AGENCY_CUIT, agency.getCuit());
+        values.put(DatabaseHelper.COL_AGENCY_DIRECCION, agency.getDireccion());
+        values.put(DatabaseHelper.COL_AGENCY_CIUDAD, agency.getCiudad());
+        values.put(DatabaseHelper.COL_AGENCY_PROVINCIA, agency.getProvincia());
+        values.put(DatabaseHelper.COL_AGENCY_TELEFONO, agency.getTelefono());
+        values.put(DatabaseHelper.COL_AGENCY_EMAIL, agency.getEmail());
+        values.put(DatabaseHelper.COL_AGENCY_WEB, agency.getWeb());
+        values.put(DatabaseHelper.COL_AGENCY_LATITUD, agency.getLatitud());
+        values.put(DatabaseHelper.COL_AGENCY_LONGITUD, agency.getLongitud());
+        values.put(DatabaseHelper.COL_AGENCY_MARCAS, agency.getMarcas());
+        values.put(DatabaseHelper.COL_AGENCY_TIPO, agency.getTipoVehiculos());
+        values.put(DatabaseHelper.COL_AGENCY_CALIFICACION, agency.getCalificacion());
+        values.put(DatabaseHelper.COL_AGENCY_FECHA, agency.getFechaCreacion());
+
+        return db.insert(DatabaseHelper.TABLE_AGENCIES, null, values);
+    }
+
+    /**
+     * Actualiza los datos de una concesionaria existente (UPDATE).
+     */
+    public int update(Agency agency) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(DatabaseHelper.COL_AGENCY_USER_ID, agency.getUserId());
+        values.put(DatabaseHelper.COL_AGENCY_NOMBRE, agency.getNombre());
+        values.put(DatabaseHelper.COL_AGENCY_RAZON_SOCIAL, agency.getRazonSocial());
+        values.put(DatabaseHelper.COL_AGENCY_CUIT, agency.getCuit());
+        values.put(DatabaseHelper.COL_AGENCY_DIRECCION, agency.getDireccion());
+        values.put(DatabaseHelper.COL_AGENCY_CIUDAD, agency.getCiudad());
+        values.put(DatabaseHelper.COL_AGENCY_PROVINCIA, agency.getProvincia());
+        values.put(DatabaseHelper.COL_AGENCY_TELEFONO, agency.getTelefono());
+        values.put(DatabaseHelper.COL_AGENCY_EMAIL, agency.getEmail());
+        values.put(DatabaseHelper.COL_AGENCY_WEB, agency.getWeb());
+        values.put(DatabaseHelper.COL_AGENCY_LATITUD, agency.getLatitud());
+        values.put(DatabaseHelper.COL_AGENCY_LONGITUD, agency.getLongitud());
+        values.put(DatabaseHelper.COL_AGENCY_MARCAS, agency.getMarcas());
+        values.put(DatabaseHelper.COL_AGENCY_TIPO, agency.getTipoVehiculos());
+        values.put(DatabaseHelper.COL_AGENCY_CALIFICACION, agency.getCalificacion());
+
+        return db.update(DatabaseHelper.TABLE_AGENCIES, values,
+                DatabaseHelper.COL_AGENCY_ID + " = ?",
+                new String[]{String.valueOf(agency.getId())});
+    }
+
+    /**
+     * Elimina una concesionaria por su ID (DELETE).
+     */
+    public int delete(int agencyId) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        return db.delete(DatabaseHelper.TABLE_AGENCIES,
+                DatabaseHelper.COL_AGENCY_ID + " = ?",
+                new String[]{String.valueOf(agencyId)});
+    }
+
+    /**
+     * Elimina la concesionaria asociada a una cuenta de usuario (DELETE).
+     */
+    public int deleteByUserId(int userId) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        return db.delete(DatabaseHelper.TABLE_AGENCIES,
+                DatabaseHelper.COL_AGENCY_USER_ID + " = ?",
+                new String[]{String.valueOf(userId)});
+    }
+
+    /**
+     * Obtiene una concesionaria por su ID (READ).
+     */
+    public Agency getById(int id) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        Agency agency = null;
+        String query = "SELECT * FROM " + DatabaseHelper.TABLE_AGENCIES + " WHERE "
+                + DatabaseHelper.COL_AGENCY_ID + " = ? LIMIT 1";
+
+        Cursor cursor = db.rawQuery(query, new String[]{String.valueOf(id)});
+        if (cursor != null) {
+            if (cursor.moveToFirst()) {
+                agency = mapCursorToAgency(cursor);
+            }
+            cursor.close();
+        }
+        return agency;
+    }
+
+    /**
+     * Obtiene la concesionaria asociada a un usuario con rol AGENCIA (READ).
+     */
+    public Agency getByUserId(int userId) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        Agency agency = null;
+        String query = "SELECT * FROM " + DatabaseHelper.TABLE_AGENCIES + " WHERE "
+                + DatabaseHelper.COL_AGENCY_USER_ID + " = ? LIMIT 1";
+
+        Cursor cursor = db.rawQuery(query, new String[]{String.valueOf(userId)});
+        if (cursor != null) {
+            if (cursor.moveToFirst()) {
+                agency = mapCursorToAgency(cursor);
+            }
+            cursor.close();
+        }
+        return agency;
+    }
+
+    /**
+     * Obtiene todas las concesionarias registradas (READ).
+     */
+    public List<Agency> getAll() {
+        List<Agency> list = new ArrayList<>();
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        String query = "SELECT * FROM " + DatabaseHelper.TABLE_AGENCIES + " ORDER BY "
+                + DatabaseHelper.COL_AGENCY_NOMBRE + " ASC";
+
+        Cursor cursor = db.rawQuery(query, null);
+        if (cursor != null) {
+            while (cursor.moveToNext()) {
+                list.add(mapCursorToAgency(cursor));
+            }
+            cursor.close();
+        }
+        return list;
+    }
+
+    /**
+     * Filtra concesionarias dinámicamente por término de búsqueda, provincia y marca.
+     */
+    public List<Agency> filter(String searchTerm, String provincia, String marca) {
+        return filter(searchTerm, provincia, marca, -1);
+    }
+
+    /**
+     * Filtra concesionarias dinámicamente excluyendo opcionalmente la agencia propia de un usuario.
+     */
+    public List<Agency> filter(String searchTerm, String provincia, String marca, int excludeUserId) {
+        List<Agency> list = new ArrayList<>();
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+
+        StringBuilder sql = new StringBuilder("SELECT * FROM " + DatabaseHelper.TABLE_AGENCIES + " WHERE 1=1");
+        List<String> args = new ArrayList<>();
+
+        if (excludeUserId > 0) {
+            sql.append(" AND ").append(DatabaseHelper.COL_AGENCY_USER_ID).append(" != ?");
+            args.add(String.valueOf(excludeUserId));
+        }
+
+        if (searchTerm != null && !searchTerm.trim().isEmpty()) {
+            sql.append(" AND (").append(DatabaseHelper.COL_AGENCY_NOMBRE).append(" LIKE ? OR ")
+                    .append(DatabaseHelper.COL_AGENCY_CIUDAD).append(" LIKE ?)");
+            String pattern = "%" + searchTerm.trim() + "%";
+            args.add(pattern);
+            args.add(pattern);
+        }
+
+        if (provincia != null && !provincia.isEmpty() && !provincia.startsWith("Todas")) {
+            sql.append(" AND ").append(DatabaseHelper.COL_AGENCY_PROVINCIA).append(" = ?");
+            args.add(provincia.trim());
+        }
+
+        if (marca != null && !marca.isEmpty() && !marca.startsWith("Todas")) {
+            sql.append(" AND ").append(DatabaseHelper.COL_AGENCY_MARCAS).append(" LIKE ?");
+            args.add("%" + marca.trim() + "%");
+        }
+
+        sql.append(" ORDER BY ").append(DatabaseHelper.COL_AGENCY_NOMBRE).append(" ASC");
+
+        Cursor cursor = db.rawQuery(sql.toString(), args.toArray(new String[0]));
+        if (cursor != null) {
+            while (cursor.moveToNext()) {
+                list.add(mapCursorToAgency(cursor));
+            }
+            cursor.close();
+        }
+        return list;
+    }
+
+    private Agency mapCursorToAgency(Cursor cursor) {
+        int id = cursor.getInt(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_AGENCY_ID));
+        int userIdIdx = cursor.getColumnIndex(DatabaseHelper.COL_AGENCY_USER_ID);
+        int userId = userIdIdx >= 0 ? cursor.getInt(userIdIdx) : 0;
+        String nombre = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_AGENCY_NOMBRE));
+        String razonSocial = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_AGENCY_RAZON_SOCIAL));
+        String cuit = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_AGENCY_CUIT));
+        String direccion = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_AGENCY_DIRECCION));
+        String ciudad = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_AGENCY_CIUDAD));
+        String provincia = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_AGENCY_PROVINCIA));
+        String telefono = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_AGENCY_TELEFONO));
+        String email = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_AGENCY_EMAIL));
+        String web = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_AGENCY_WEB));
+        double latitud = cursor.getDouble(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_AGENCY_LATITUD));
+        double longitud = cursor.getDouble(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_AGENCY_LONGITUD));
+        String marcas = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_AGENCY_MARCAS));
+        String tipo = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_AGENCY_TIPO));
+        float calificacion = cursor.getFloat(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_AGENCY_CALIFICACION));
+        String fecha = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_AGENCY_FECHA));
+
+        return new Agency(id, nombre, razonSocial, cuit, direccion, ciudad, provincia,
+                telefono, email, web, latitud, longitud, marcas, tipo, calificacion, fecha, userId);
+    }
+}

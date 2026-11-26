@@ -1,0 +1,260 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Nombre de la Aplicación -->
+    <string name="app_name">Tu Agencia</string>
+    <string name="app_slogan">Gestión y Comparador de Concesionarias de la Argentina</string>
+
+    <!-- Comunes / Globales -->
+    <string name="btn_save">Guardar</string>
+    <string name="btn_cancel">Cancelar</string>
+    <string name="btn_accept">Aceptar</string>
+    <string name="btn_delete">Eliminar</string>
+    <string name="btn_edit">Editar</string>
+    <string name="btn_close">Cerrar</string>
+    <string name="btn_back">Volver</string>
+    <string name="loading">Cargando datos, por favor espere...</string>
+    <string name="confirm_title">Confirmación</string>
+    <string name="alert_warning">Atención</string>
+    <string name="success_save">Guardado correctamente</string>
+    <string name="error_occurred">Ocurrió un error inesperado</string>
+    <string name="empty_field_error">Este campo no puede estar vacío</string>
+
+    <!-- Splash Screen -->
+    <string name="splash_welcome">Tu Agencia</string>
+    <string name="splash_loading">Iniciando sistema...</string>
+
+    <!-- Login -->
+    <string name="login_title">Iniciar Sesión</string>
+    <string name="login_subtitle">Bienvenido al sistema de gestión de concesionarias</string>
+    <string name="hint_email">Correo electrónico (ej: usuario@correo.com)</string>
+    <string name="hint_password">Contraseña</string>
+    <string name="remember_me">Recordarme en este dispositivo</string>
+    <string name="btn_login">Ingresar</string>
+    <string name="no_account">¿No tienes una cuenta registrada?</string>
+    <string name="register_here">Regístrate aquí</string>
+    <string name="login_error_credentials">Correo o contraseña incorrectos</string>
+    <string name="login_success">¡Bienvenido de nuevo!</string>
+
+    <!-- Registro de Usuario -->
+    <string name="register_title">Crear Cuenta</string>
+    <string name="register_subtitle">Complete los datos para acceder al sistema</string>
+    <string name="hint_name">Nombre y apellido completo</string>
+    <string name="hint_phone">Teléfono de contacto (ej: 11-4567-8901)</string>
+    <string name="hint_confirm_password">Confirmar contraseña</string>
+    <string name="btn_register">Registrarse</string>
+    <string name="already_have_account">¿Ya tienes una cuenta?</string>
+    <string name="login_here">Inicia sesión aquí</string>
+    <string name="error_email_invalid">Ingrese un correo electrónico válido</string>
+    <string name="error_password_length">La contraseña debe tener al menos 6 caracteres</string>
+    <string name="error_passwords_dont_match">Las contraseñas no coinciden</string>
+    <string name="error_email_already_registered">Este correo ya está registrado en el sistema</string>
+    <string name="register_success">¡Cuenta creada con éxito! Ahora puede iniciar sesión</string>
+    <string name="register_role_label">Tipo de cuenta a registrar:</string>
+    <string name="role_particular">Particular</string>
+    <string name="role_particular_desc">Cliente: visualiza, ubica en Google Maps y compara concesionarias.</string>
+    <string name="role_agencia">Agencia</string>
+    <string name="role_agencia_desc">Concesionaria: gestiona sus datos comerciales y consulta agencias competidoras.</string>
+    <string name="register_agency_section_title">Datos de tu Concesionaria</string>
+    <string name="register_agency_contact_hint">Correo y teléfono principales se tomarán de la cuenta</string>
+    <string name="register_agency_success">¡Cuenta y concesionaria creadas con éxito! Ya puede iniciar sesión</string>
+
+    <!-- Menú y Dashboard Principal -->
+    <string name="menu_profile">Mi Perfil</string>
+    <string name="menu_compare">Comparar Agencias</string>
+    <string name="menu_logout">Cerrar Sesión</string>
+    <string name="search_hint">Buscar concesionaria por nombre o ciudad...</string>
+    <string name="filter_province_label">Filtrar por Provincia:</string>
+    <string name="filter_brand_label">Filtrar por Marca:</string>
+    <string name="agencies_count_format">Mostrando %1$d concesionarias</string>
+    <string name="competitors_count_format">Agencias competidoras (%1$d)</string>
+    <string name="agencies_empty_state">No se encontraron concesionarias que coincidan con la búsqueda.</string>
+    <string name="competitors_empty_state">No se encontraron agencias competidoras que coincidan con la búsqueda.</string>
+    <string name="fab_add_agency_desc">Agregar nueva concesionaria</string>
+    <string name="my_agency_section_label">MI CONCESIONARIA</string>
+    <string name="btn_update_my_agency">Actualizar mis datos</string>
+    <string name="btn_register_my_agency">Completar datos de mi agencia</string>
+    <string name="my_agency_missing_msg">Aún no cargaste los datos comerciales de tu concesionaria.</string>
+    <string name="compare_restricted_for_agency">La comparación entre agencias está habilitada solo para usuarios particulares y administradores.</string>
+
+    <!-- Tarjetas de Concesionaria (RecyclerView) -->
+    <string name="card_rating_format">%1$.1f / 5.0</string>
+    <string name="btn_view_map">Ver en Maps</string>
+    <string name="badge_0km">0km</string>
+    <string name="badge_used">Usados</string>
+    <string name="badge_both">0km y Usados</string>
+
+    <!-- Formulario de Concesionaria (Alta / Modificación) -->
+    <string name="title_add_agency">Nueva Concesionaria</string>
+    <string name="title_edit_agency">Editar Concesionaria</string>
+    <string name="section_basic_info">Información General</string>
+    <string name="hint_agency_name">Nombre comercial de la concesionaria</string>
+    <string name="hint_legal_name">Razón Social (opcional)</string>
+    <string name="hint_cuit">CUIT (ej: 30-71234567-9)</string>
+    <string name="section_location">Ubicación Geográfica</string>
+    <string name="hint_address">Dirección y altura (ej: Av. Rivadavia 8981)</string>
+    <string name="hint_city">Ciudad / Localidad (ej: Flores / CABA)</string>
+    <string name="label_province">Provincia:</string>
+    <string name="location_auto_info">La ubicación en el mapa se calcula automáticamente a partir de la dirección, localidad y provincia ingresadas.</string>
+    <string name="section_contact">Contacto y Canales</string>
+    <string name="hint_agency_phone">Teléfono de atención (ej: 011 4674-0000)</string>
+    <string name="hint_agency_email">Correo electrónico de contacto</string>
+    <string name="hint_agency_web">Sitio web oficial (ej: https://www.ejemplo.com.ar)</string>
+    <string name="section_commercial">Datos Comerciales</string>
+    <string name="label_vehicle_types">Tipo de flota comercializada:</string>
+    <string name="radio_type_both">0km y Usados (Ambos)</string>
+    <string name="radio_type_new">Solo vehículos 0km</string>
+    <string name="radio_type_used">Solo vehículos Usados</string>
+    <string name="label_brands">Marcas que comercializa (seleccione al menos una):</string>
+    <string name="btn_select_brands">Seleccionar Marcas Oficiales</string>
+    <string name="selected_brands_prefix">Marcas: %1$s</string>
+    <string name="label_rating">Calificación de la agencia:</string>
+    <string name="agency_saved_success">Concesionaria guardada exitosamente</string>
+    <string name="agency_error_no_brand">Debe seleccionar al menos una marca comercializada</string>
+
+    <!-- Detalle de Concesionaria -->
+    <string name="title_detail_agency">Detalle de Concesionaria</string>
+    <string name="detail_contact_title">Vías de Contacto</string>
+    <string name="btn_call">Llamar</string>
+    <string name="btn_send_email">Enviar Email</string>
+    <string name="btn_open_web">Visitar Web</string>
+    <string name="btn_open_maps_full">Abrir Ubicación en Google Maps</string>
+    <string name="dialog_delete_agency_msg">¿Está seguro de que desea eliminar la concesionaria \"%1$s\"? Esta acción no se puede deshacer.</string>
+    <string name="agency_deleted_success">Concesionaria eliminada correctamente</string>
+
+    <!-- Módulo Comparador de Concesionarias -->
+    <string name="title_compare">Comparador de Concesionarias</string>
+    <string name="compare_subtitle">Seleccione dos concesionarias para comparar sus características lado a lado</string>
+    <string name="label_select_agency_1">Primera Concesionaria:</string>
+    <string name="label_select_agency_2">Segunda Concesionaria:</string>
+    <string name="compare_row_name">Nombre</string>
+    <string name="compare_row_location">Ubicación</string>
+    <string name="compare_row_province">Provincia</string>
+    <string name="compare_row_brands">Marcas Oficiales</string>
+    <string name="compare_row_types">Flota</string>
+    <string name="compare_row_rating">Calificación</string>
+    <string name="compare_row_actions">Google Maps</string>
+    <string name="compare_same_agency_warning">Ha seleccionado la misma concesionaria en ambos lados. Elija dos diferentes para comparar.</string>
+    <string name="compare_empty_state">Se requieren al menos 2 concesionarias registradas para realizar una comparación.</string>
+
+    <!-- Módulo de Perfil de Usuario (CRUD Usuarios) -->
+    <string name="title_profile">Mi Perfil de Usuario</string>
+    <string name="profile_info_section">Información de la Cuenta</string>
+    <string name="label_registered_date">Miembro desde: %1$s</string>
+    <string name="label_account_role">Tipo de cuenta: %1$s</string>
+    <string name="role_label_admin">Administrador</string>
+    <string name="role_label_particular">Usuario Particular (Cliente)</string>
+    <string name="role_label_agencia">Agencia / Concesionaria</string>
+    <string name="btn_update_profile">Actualizar Datos</string>
+    <string name="btn_change_password">Cambiar Contraseña</string>
+    <string name="btn_delete_account">Eliminar mi Cuenta</string>
+    <string name="dialog_delete_account_title">¿Eliminar cuenta definitivamente?</string>
+    <string name="dialog_delete_account_msg">Se eliminará su cuenta de usuario y se cerrará la sesión actual. ¿Desea continuar?</string>
+    <string name="account_deleted_success">Su cuenta ha sido eliminada</string>
+    <string name="profile_updated_success">Datos de perfil actualizados con éxito</string>
+
+    <!-- Diálogo de Cambio de Contraseña -->
+    <string name="dialog_change_pass_title">Cambiar Contraseña</string>
+    <string name="hint_old_password">Contraseña actual</string>
+    <string name="hint_new_password">Nueva contraseña</string>
+    <string name="hint_confirm_new_password">Repetir nueva contraseña</string>
+    <string name="error_old_password_incorrect">La contraseña actual no es correcta</string>
+    <string name="password_changed_success">Contraseña modificada exitosamente</string>
+
+    <!-- Mensajes de Google Maps e Intents -->
+    <string name="maps_not_installed_warning">Abriendo ubicación de la concesionaria en Google Maps...</string>
+    <string name="maps_error">No se pudo abrir el mapa para esta dirección</string>
+    <string name="call_error">No se pudo iniciar la llamada telefónica</string>
+    <string name="browser_error">No se pudo abrir el enlace web</string>
+    <string name="email_error">No se encontró una aplicación de correo disponible</string>
+
+    <!-- Módulo de Turnos y Visitas Programadas -->
+    <string name="section_appointments">Visita Programada</string>
+    <string name="desc_schedule_appointment">Agendá una visita para conocer los modelos en salón, realizar un test drive o cotizar tu permuta de manera directa.</string>
+    <string name="btn_schedule_appointment">Solicitar Turno</string>
+    <string name="btn_view_agency_appointments">Ver Turnos Recibidos</string>
+    <string name="title_request_appointment">Solicitar Turno</string>
+    <string name="subtitle_request_appointment">Completá los datos para agendar tu visita a %1$s</string>
+    <string name="label_appointment_reason">Motivo de la visita:</string>
+    <string name="hint_appointment_date">Fecha de la visita (toque para elegir)</string>
+    <string name="hint_appointment_time">Horario estimado (toque para elegir)</string>
+    <string name="hint_client_name">Nombre y apellido del interesado</string>
+    <string name="hint_client_phone">Teléfono de contacto</string>
+    <string name="hint_client_email">Correo electrónico de contacto</string>
+    <string name="hint_appointment_notes">Comentarios o modelo de interés (opcional)</string>
+    <string name="btn_confirm_appointment">Confirmar y Agendar Turno</string>
+    <string name="error_select_date">Seleccione una fecha para el turno</string>
+    <string name="error_select_time">Seleccione un horario para el turno</string>
+    <string name="error_select_reason">Seleccione un motivo para el turno</string>
+    <string name="appointment_success_msg">¡Turno agendado con éxito! Se notificó a %1$s para el %2$s a las %3$s hs.</string>
+    <string name="title_appointments">Turnos y Visitas</string>
+    <string name="title_my_appointments">Mis Turnos Agendados</string>
+    <string name="title_agency_appointments">Turnos Recibidos</string>
+    <string name="filter_all_appointments">Todos</string>
+    <string name="filter_pending_appointments">Pendientes</string>
+    <string name="filter_confirmed_appointments">Confirmados</string>
+    <string name="empty_appointments_agency">No hay turnos registrados para tu concesionaria.</string>
+    <string name="empty_appointments_client">Aún no agendaste ningún turno en las concesionarias.</string>
+    <string name="btn_confirm_turno">Confirmar Turno</string>
+    <string name="btn_cancel_turno">Cancelar Turno</string>
+    <string name="dialog_confirm_turno_title">¿Confirmar visita programada?</string>
+    <string name="dialog_confirm_turno_msg">¿Desea confirmar el turno de %1$s para el %2$s a las %3$s hs?</string>
+    <string name="dialog_cancel_turno_title">¿Cancelar turno?</string>
+    <string name="dialog_cancel_turno_msg">¿Está seguro de que desea cancelar este turno? Esta acción no se puede deshacer.</string>
+    <string name="turno_confirmed_toast">¡Turno confirmado con éxito!</string>
+    <string name="turno_cancelled_toast">El turno ha sido cancelado.</string>
+    <string name="menu_appointments">Turnos</string>
+    <string name="badge_status_pending">PENDIENTE</string>
+    <string name="badge_status_confirmed">CONFIRMADO</string>
+    <string name="badge_status_cancelled">CANCELADO</string>
+    <string name="label_appointments_count">Turnos recibidos: %1$d (%2$d pendientes)</string>
+
+    <!-- Panel Administrativo de Concesionaria (Rol Agencia) -->
+    <string name="title_agency_dashboard">Panel de Concesionaria</string>
+    <string name="section_agency_kpi">Resumen de Turnos y Visitas</string>
+    <string name="label_kpi_total_appointments">Total Turnos</string>
+    <string name="label_kpi_pending_appointments">Pendientes</string>
+    <string name="btn_manage_agency_appointments">Gestionar Turnos Recibidos</string>
+    <string name="section_agency_info">Información Comercial y Contacto</string>
+    <string name="label_agency_location">Ubicación y Dirección</string>
+    <string name="label_agency_phone_contact">Teléfono de Contacto</string>
+    <string name="label_agency_website">Página Web Oficial</string>
+    <string name="label_agency_brands_list">Marcas Oficiales Comercializadas</string>
+    <string name="label_agency_cuit_prefix">CUIT Fiscal: %1$s</string>
+    <string name="btn_visit_website">Sitio Web</string>
+    <string name="btn_agency_account_profile">Mi Perfil / Cuenta</string>
+    <string name="agency_not_configured_title">¡Bienvenido a Tu Agencia!</string>
+    <string name="agency_not_configured_msg">Aún no registraste los datos comerciales de tu concesionaria. Registralos para comenzar a recibir solicitudes de visitas de clientes.</string>
+
+    <!-- Sección Turnos en Perfil de Usuario -->
+    <string name="section_profile_appointments">Mis Turnos y Visitas</string>
+    <string name="desc_profile_appointments_client">Revisá el estado de tus visitas programadas, mirá la ubicación en Google Maps, llamá a la concesionaria o cancelá tu turno con motivo.</string>
+    <string name="desc_profile_appointments_agency">Revisá los turnos recibidos de clientes interesados, confirmá visitas, llamá por teléfono o gestioná cancelaciones.</string>
+    <string name="btn_profile_view_appointments">Ver Mis Turnos Solicitados</string>
+
+    <!-- Filtros y Ordenamiento de Turnos -->
+    <string name="filter_today_appointments">Hoy</string>
+    <string name="sort_newest_first">Más recientes</string>
+    <string name="sort_oldest_first">Más antiguos</string>
+    <string name="sort_dialog_title">Ordenar por fecha de solicitud</string>
+    <string name="sort_option_newest">Más recientes a más antiguos (Predeterminado)</string>
+    <string name="sort_option_oldest">Más antiguos a más recientes</string>
+    <string name="empty_appointments_today">No hay turnos agendados para el día de hoy.</string>
+
+    <!-- Cadenas adicionales extraídas para cumplimiento 100% de strings.xml y lint -->
+    <string name="empty_appointments_general">Sin turnos agendados</string>
+    <string name="dash_header_agency">PANEL ADMINISTRATIVO · MI CONCESIONARIA</string>
+    <string name="dash_header_turnos">GESTIÓN DE TURNOS Y VISITAS</string>
+    <string name="dash_kpi_turnos_received">Turnos Recibidos</string>
+    <string name="dash_kpi_turnos_pending">Por Confirmar</string>
+    <string name="dash_header_contact_location">INFORMACIÓN DE CONTACTO Y UBICACIÓN</string>
+    <string name="dash_label_direction_location">Dirección y Ubicación</string>
+    <string name="btn_maps_short">Maps</string>
+    <string name="btn_web_short">Web</string>
+    <string name="label_cuit_prefix">CUIT Fiscal: </string>
+    <string name="btn_update_my_data">Actualizar Mis Datos</string>
+    <string name="btn_register_agency_action">Registrar Mi Concesionaria</string>
+    <string name="section_agency_header">Concesionaria</string>
+    <string name="section_visit_detail">Detalle de la Visita</string>
+    <string name="section_your_contact">Tus Datos de Contacto</string>
+    <string name="btn_confirm">Confirmar</string>
+</resources>
