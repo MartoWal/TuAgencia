@@ -16,9 +16,11 @@ import java.util.List;
  */
 public class AgencyDAO {
 
+    private final Context context;
     private final DatabaseHelper dbHelper;
 
     public AgencyDAO(Context context) {
+        this.context = context.getApplicationContext();
         this.dbHelper = DatabaseHelper.getInstance(context);
     }
 
@@ -76,9 +78,10 @@ public class AgencyDAO {
     }
 
     /**
-     * Elimina una concesionaria por su ID (DELETE).
+     * Elimina una concesionaria por su ID (DELETE) y todos sus vehículos asociados.
      */
     public int delete(int agencyId) {
+        new VehicleDAO(context).deleteByAgencyId(agencyId);
         SQLiteDatabase db = dbHelper.getWritableDatabase();
         return db.delete(DatabaseHelper.TABLE_AGENCIES,
                 DatabaseHelper.COL_AGENCY_ID + " = ?",
@@ -86,9 +89,13 @@ public class AgencyDAO {
     }
 
     /**
-     * Elimina la concesionaria asociada a una cuenta de usuario (DELETE).
+     * Elimina la concesionaria asociada a una cuenta de usuario (DELETE) y sus vehículos.
      */
     public int deleteByUserId(int userId) {
+        Agency a = getByUserId(userId);
+        if (a != null) {
+            new VehicleDAO(context).deleteByAgencyId(a.getId());
+        }
         SQLiteDatabase db = dbHelper.getWritableDatabase();
         return db.delete(DatabaseHelper.TABLE_AGENCIES,
                 DatabaseHelper.COL_AGENCY_USER_ID + " = ?",
@@ -131,6 +138,36 @@ public class AgencyDAO {
             cursor.close();
         }
         return agency;
+    }
+
+    /**
+     * Auto-reparación y vinculación garantizada para usuarios con rol AGENCIA.
+     * Si no tiene concesionaria asignada en una base de datos preexistente,
+     * le asigna Toyota Kansai o la primera concesionaria disponible.
+     */
+    public Agency repairOrLinkAgencyForUser(int userId, String email) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        try {
+            ContentValues cv = new ContentValues();
+            cv.put(DatabaseHelper.COL_AGENCY_USER_ID, userId);
+
+            int updated = 0;
+            if (email != null && email.contains("agencia")) {
+                updated = db.update(DatabaseHelper.TABLE_AGENCIES, cv,
+                        DatabaseHelper.COL_AGENCY_NOMBRE + " LIKE ?", new String[]{"%Kansai%"});
+            }
+            if (updated == 0) {
+                updated = db.update(DatabaseHelper.TABLE_AGENCIES, cv,
+                        DatabaseHelper.COL_AGENCY_USER_ID + " = 0 OR " + DatabaseHelper.COL_AGENCY_USER_ID + " IS NULL", null);
+            }
+            if (updated == 0) {
+                db.update(DatabaseHelper.TABLE_AGENCIES, cv,
+                        DatabaseHelper.COL_AGENCY_ID + " = 1", null);
+            }
+        } catch (Exception e) {
+            android.util.Log.e("AgencyDAO", "Error en repairOrLinkAgencyForUser: " + e.getMessage());
+        }
+        return getByUserId(userId);
     }
 
     /**

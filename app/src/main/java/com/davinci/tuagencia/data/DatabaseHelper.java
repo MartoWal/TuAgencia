@@ -19,7 +19,7 @@ import java.util.Locale;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "tu_agencia.db";
-    private static final int DATABASE_VERSION = 6;
+    private static final int DATABASE_VERSION = 7;
 
     // Tabla Usuarios
     public static final String TABLE_USERS = "usuarios";
@@ -67,6 +67,27 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public static final String COL_APP_ESTADO = "estado";
     public static final String COL_APP_MOTIVO_CANCELACION = "motivo_cancelacion";
     public static final String COL_APP_FECHA_CREACION = "fecha_creacion";
+
+    // Tabla Vehículos (Stock Comercial)
+    public static final String TABLE_VEHICLES = "vehiculos";
+    public static final String COL_VEH_ID = "id";
+    public static final String COL_VEH_AGENCY_ID = "agency_id";
+    public static final String COL_VEH_BRAND = "brand";
+    public static final String COL_VEH_MODEL = "model";
+    public static final String COL_VEH_VERSION = "version";
+    public static final String COL_VEH_YEAR = "year";
+    public static final String COL_VEH_PRICE = "price";
+    public static final String COL_VEH_CURRENCY = "currency";
+    public static final String COL_VEH_MILEAGE = "mileage";
+    public static final String COL_VEH_CONDITION = "condition";
+    public static final String COL_VEH_TRANSMISSION = "transmission";
+    public static final String COL_VEH_FUEL_TYPE = "fuel_type";
+    public static final String COL_VEH_COLOR = "color";
+    public static final String COL_VEH_IMAGE_PATH = "image_path";
+    public static final String COL_VEH_DESCRIPTION = "description";
+    public static final String COL_VEH_STATUS = "status";
+    public static final String COL_VEH_CREATED_AT = "created_at";
+    public static final String COL_VEH_UPDATED_AT = "updated_at";
 
     private static DatabaseHelper instance;
 
@@ -118,6 +139,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         // Creación de tabla turnos y visitas programadas
         createAppointmentsTable(db);
 
+        // Creación de tabla vehículos y stock comercial
+        createVehiclesTable(db);
+
         // Inserción de Datos Semilla Iniciales
         insertInitialSeedData(db);
     }
@@ -125,9 +149,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     @Override
     public void onOpen(SQLiteDatabase db) {
         super.onOpen(db);
-        // Garantía absoluta: asegurarse de que la tabla 'turnos' y sus columnas existan siempre
+        // Garantía absoluta: asegurarse de que las tablas y asociaciones existan siempre
         createAppointmentsTable(db);
         ensureAppointmentsTableColumns(db);
+        createVehiclesTable(db);
+        ensureAgencyDemoAccountLinked(db);
     }
 
     public void createAppointmentsTable(SQLiteDatabase db) {
@@ -175,6 +201,33 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         }
     }
 
+    public void createVehiclesTable(SQLiteDatabase db) {
+        try {
+            String sql = "CREATE TABLE IF NOT EXISTS " + TABLE_VEHICLES + " ("
+                    + COL_VEH_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, "
+                    + COL_VEH_AGENCY_ID + " INTEGER NOT NULL, "
+                    + COL_VEH_BRAND + " TEXT NOT NULL, "
+                    + COL_VEH_MODEL + " TEXT NOT NULL, "
+                    + COL_VEH_VERSION + " TEXT, "
+                    + COL_VEH_YEAR + " INTEGER NOT NULL, "
+                    + COL_VEH_PRICE + " REAL NOT NULL, "
+                    + COL_VEH_CURRENCY + " TEXT NOT NULL DEFAULT 'ARS', "
+                    + COL_VEH_MILEAGE + " INTEGER NOT NULL DEFAULT 0, "
+                    + COL_VEH_CONDITION + " TEXT NOT NULL DEFAULT 'USADO', "
+                    + COL_VEH_TRANSMISSION + " TEXT NOT NULL DEFAULT 'AUTOMATICA', "
+                    + COL_VEH_FUEL_TYPE + " TEXT NOT NULL DEFAULT 'NAFTA', "
+                    + COL_VEH_COLOR + " TEXT, "
+                    + COL_VEH_IMAGE_PATH + " TEXT, "
+                    + COL_VEH_DESCRIPTION + " TEXT, "
+                    + COL_VEH_STATUS + " TEXT NOT NULL DEFAULT 'DISPONIBLE', "
+                    + COL_VEH_CREATED_AT + " TEXT NOT NULL, "
+                    + COL_VEH_UPDATED_AT + " TEXT NOT NULL);";
+            db.execSQL(sql);
+        } catch (Exception e) {
+            android.util.Log.e("DatabaseHelper", "Error en createVehiclesTable: " + e.getMessage());
+        }
+    }
+
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         if (oldVersion < 2) {
@@ -196,6 +249,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         }
         if (oldVersion < 6) {
             ensureAppointmentsTableColumns(db);
+        }
+        if (oldVersion < 7) {
+            createVehiclesTable(db);
+            String currentDate = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(new Date());
+            seedDemoVehicles(db, currentDate);
         }
     }
 
@@ -243,6 +301,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
         // 4. Turnos Demo Iniciales
         seedDemoAppointments(db, currentDate);
+
+        // 5. Vehículos Demo Iniciales (Stock Comercial)
+        seedDemoVehicles(db, currentDate);
     }
 
     private void seedDemoAppointments(SQLiteDatabase db, String currentDate) {
@@ -386,5 +447,139 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         values.put(COL_AGENCY_CALIFICACION, calificacion);
         values.put(COL_AGENCY_FECHA, fecha);
         db.insert(TABLE_AGENCIES, null, values);
+    }
+
+    private void seedDemoVehicles(SQLiteDatabase db, String currentDate) {
+        try {
+            Cursor checkCursor = db.rawQuery("SELECT COUNT(*) FROM " + TABLE_VEHICLES, null);
+            if (checkCursor != null) {
+                if (checkCursor.moveToFirst() && checkCursor.getInt(0) > 0) {
+                    checkCursor.close();
+                    return;
+                }
+                checkCursor.close();
+            }
+
+            int kansaiId = 1;
+            Cursor agencyCursor = db.rawQuery("SELECT " + COL_AGENCY_ID + " FROM " + TABLE_AGENCIES
+                    + " WHERE " + COL_AGENCY_NOMBRE + " LIKE '%Kansai%' LIMIT 1", null);
+            if (agencyCursor != null) {
+                if (agencyCursor.moveToFirst()) {
+                    kansaiId = agencyCursor.getInt(0);
+                }
+                agencyCursor.close();
+            }
+
+            insertVehicleSeed(db, kansaiId, "Toyota", "Corolla Cross", "2.0 SEG CVT", 2024,
+                    29800, "USD", 0, "0KM", "AUTOMATICA", "HIBRIDO", "Blanco Perlado",
+                    "", "Unidad 0km entrega inmediata en salón oficial. Garantía de fábrica 5 años o 150.000 km. Tomamos usados al mejor valor.",
+                    "DISPONIBLE", currentDate);
+
+            insertVehicleSeed(db, kansaiId, "Toyota", "Hilux", "2.8 SRX 4x4 AT", 2023,
+                    38500, "USD", 28000, "USADO", "AUTOMATICA", "DIESEL", "Gris Plata",
+                    "", "Única mano, uso particular. Service oficial en Kansai. Tapizados de cuero, audio JBL, cámara 360 y paquete Toyota Safety Sense.",
+                    "DISPONIBLE", currentDate);
+
+            insertVehicleSeed(db, kansaiId, "Toyota", "Yaris", "1.5 XLS Pack CVT", 2022,
+                    17900, "USD", 35000, "USADO", "AUTOMATICA", "NAFTA", "Rojo Metalizado",
+                    "", "Excelente estado general, auxilio sin rodar. Climatizador digital, techo solar corredizo y conectividad Apple CarPlay / Android Auto.",
+                    "DISPONIBLE", currentDate);
+
+            int dietrichId = 2;
+            Cursor dietrichCursor = db.rawQuery("SELECT " + COL_AGENCY_ID + " FROM " + TABLE_AGENCIES
+                    + " WHERE " + COL_AGENCY_NOMBRE + " LIKE '%Dietrich%' LIMIT 1", null);
+            if (dietrichCursor != null) {
+                if (dietrichCursor.moveToFirst()) {
+                    dietrichId = dietrichCursor.getInt(0);
+                }
+                dietrichCursor.close();
+            }
+
+            insertVehicleSeed(db, dietrichId, "Ford", "Ranger", "3.2 Limited 4x4 AT", 2021,
+                    38500000, "ARS", 45000, "USADO", "AUTOMATICA", "DIESEL", "Azul Belice",
+                    "", "Tope de gama con control de crucero adaptativo, mantenimiento de carril y barra San Antonio. Listo para transferir.",
+                    "DISPONIBLE", currentDate);
+
+            insertVehicleSeed(db, dietrichId, "Volkswagen", "Amarok", "V6 3.0 Extreme 4Motion", 2024,
+                    46200, "USD", 0, "0KM", "AUTOMATICA", "DIESEL", "Negro Profundo",
+                    "", "Potencia pura 258 CV con función Overboost. Llantas de 20 pulgadas, butacas ErgoComfort y tracción integral permanente.",
+                    "DISPONIBLE", currentDate);
+
+        } catch (Exception e) {
+            android.util.Log.e("DatabaseHelper", "Error en seedDemoVehicles: " + e.getMessage());
+        }
+    }
+
+    private void insertVehicleSeed(SQLiteDatabase db, int agencyId, String brand, String model,
+                                   String version, int year, double price, String currency,
+                                   int mileage, String condition, String transmission,
+                                   String fuelType, String color, String imagePath,
+                                   String description, String status, String currentDate) {
+        ContentValues v = new ContentValues();
+        v.put(COL_VEH_AGENCY_ID, agencyId);
+        v.put(COL_VEH_BRAND, brand);
+        v.put(COL_VEH_MODEL, model);
+        v.put(COL_VEH_VERSION, version);
+        v.put(COL_VEH_YEAR, year);
+        v.put(COL_VEH_PRICE, price);
+        v.put(COL_VEH_CURRENCY, currency);
+        v.put(COL_VEH_MILEAGE, mileage);
+        v.put(COL_VEH_CONDITION, condition);
+        v.put(COL_VEH_TRANSMISSION, transmission);
+        v.put(COL_VEH_FUEL_TYPE, fuelType);
+        v.put(COL_VEH_COLOR, color);
+        v.put(COL_VEH_IMAGE_PATH, imagePath);
+        v.put(COL_VEH_DESCRIPTION, description);
+        v.put(COL_VEH_STATUS, status);
+        v.put(COL_VEH_CREATED_AT, currentDate);
+        v.put(COL_VEH_UPDATED_AT, currentDate);
+        db.insert(TABLE_VEHICLES, null, v);
+    }
+
+    public void ensureAgencyDemoAccountLinked(SQLiteDatabase db) {
+        try {
+            String currentDate = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(new Date());
+
+            // 1. Asegurar cuenta agencia@tuagencia.com
+            long agencyUserId = insertUserIfMissing(db, "Toyota Kansai (Cuenta Agencia)", "agencia@tuagencia.com",
+                    "agencia123", "011 4674-0000", User.ROLE_AGENCIA, currentDate);
+
+            // 2. Verificar si esa cuenta ya tiene una agencia asignada
+            Cursor checkCursor = db.rawQuery("SELECT " + COL_AGENCY_ID + " FROM " + TABLE_AGENCIES
+                    + " WHERE " + COL_AGENCY_USER_ID + " = ?", new String[]{String.valueOf(agencyUserId)});
+            boolean hasAgency = false;
+            int kansaiId = 1;
+            if (checkCursor != null) {
+                if (checkCursor.moveToFirst()) {
+                    hasAgency = true;
+                    kansaiId = checkCursor.getInt(0);
+                }
+                checkCursor.close();
+            }
+
+            // Si no tiene agencia asociada, vincularla a Toyota Kansai o a la primera agencia
+            if (!hasAgency) {
+                ContentValues agencyOwner = new ContentValues();
+                agencyOwner.put(COL_AGENCY_USER_ID, (int) agencyUserId);
+                int updated = db.update(TABLE_AGENCIES, agencyOwner, COL_AGENCY_NOMBRE + " LIKE ?", new String[]{"%Kansai%"});
+                if (updated == 0) {
+                    db.update(TABLE_AGENCIES, agencyOwner, COL_AGENCY_ID + " = 1", null);
+                }
+
+                Cursor cur = db.rawQuery("SELECT " + COL_AGENCY_ID + " FROM " + TABLE_AGENCIES
+                        + " WHERE " + COL_AGENCY_USER_ID + " = ? LIMIT 1", new String[]{String.valueOf(agencyUserId)});
+                if (cur != null) {
+                    if (cur.moveToFirst()) {
+                        kansaiId = cur.getInt(0);
+                    }
+                    cur.close();
+                }
+            }
+
+            // 3. Garantizar que existan vehículos cargados en stock
+            seedDemoVehicles(db, currentDate);
+        } catch (Exception e) {
+            android.util.Log.e("DatabaseHelper", "Error en ensureAgencyDemoAccountLinked: " + e.getMessage());
+        }
     }
 }

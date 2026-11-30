@@ -84,6 +84,16 @@
             android:name=".ui.appointment.AppointmentsActivity"
             android:exported="false" />
 
+        <!-- Módulo de Catálogo y Stock de Vehículos -->
+        <activity
+            android:name=".ui.vehicle.AgencyStockActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.vehicle.AddEditVehicleActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
     </application>
 
 </manifest>

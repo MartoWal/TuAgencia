@@ -14,18 +14,25 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.davinci.tuagencia.R;
 import com.davinci.tuagencia.data.AgencyDAO;
+import com.davinci.tuagencia.data.VehicleDAO;
 import com.davinci.tuagencia.model.Agency;
+import com.davinci.tuagencia.model.Vehicle;
 import com.davinci.tuagencia.ui.appointment.AppointmentsActivity;
 import com.davinci.tuagencia.ui.appointment.RequestAppointmentActivity;
+import com.davinci.tuagencia.ui.vehicle.AgencyStockActivity;
+import com.davinci.tuagencia.ui.vehicle.VehicleAdapter;
 import com.davinci.tuagencia.util.AppExecutors;
 import com.davinci.tuagencia.util.GeoLocationHelper;
 import com.davinci.tuagencia.util.SessionManager;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -44,7 +51,14 @@ public class DetailAgencyActivity extends AppCompatActivity {
     private MaterialButton btnOpenMapsFull, btnCall, btnEmail, btnWeb, btnEdit, btnDelete;
     private MaterialButton btnRequestAppointment;
 
+    // Sección Stock de la Concesionaria
+    private TextView tvDetailStockBadge, tvDetailStockEmpty;
+    private RecyclerView rvDetailStockPreview;
+    private MaterialButton btnDetailViewFullStock;
+    private VehicleAdapter stockPreviewAdapter;
+
     private AgencyDAO agencyDAO;
+    private VehicleDAO vehicleDAO;
     private SessionManager sessionManager;
     private int agencyId = -1;
     private Agency currentAgency = null;
@@ -55,6 +69,7 @@ public class DetailAgencyActivity extends AppCompatActivity {
         setContentView(R.layout.activity_detail_agency);
 
         agencyDAO = new AgencyDAO(this);
+        vehicleDAO = new VehicleDAO(this);
         sessionManager = new SessionManager(this);
         agencyId = getIntent().getIntExtra(EXTRA_AGENCY_ID, -1);
 
@@ -94,6 +109,36 @@ public class DetailAgencyActivity extends AppCompatActivity {
         btnEdit = findViewById(R.id.btnDetailEdit);
         btnDelete = findViewById(R.id.btnDetailDelete);
         btnRequestAppointment = findViewById(R.id.btnRequestAppointment);
+
+        // Sección Stock
+        tvDetailStockBadge = findViewById(R.id.tvDetailStockBadge);
+        tvDetailStockEmpty = findViewById(R.id.tvDetailStockEmpty);
+        rvDetailStockPreview = findViewById(R.id.rvDetailStockPreview);
+        btnDetailViewFullStock = findViewById(R.id.btnDetailViewFullStock);
+
+        stockPreviewAdapter = new VehicleAdapter(this, new VehicleAdapter.OnVehicleActionListener() {
+            @Override
+            public void onEdit(Vehicle vehicle) {}
+
+            @Override
+            public void onDelete(Vehicle vehicle) {}
+
+            @Override
+            public void onChangeStatus(Vehicle vehicle, View anchorView) {}
+
+            @Override
+            public void onRequestAppointment(Vehicle vehicle) {
+                openRequestAppointmentForVehicle(vehicle);
+            }
+
+            @Override
+            public void onItemClick(Vehicle vehicle) {
+                openRequestAppointmentForVehicle(vehicle);
+            }
+        });
+        stockPreviewAdapter.setClientMode(true);
+        rvDetailStockPreview.setLayoutManager(new LinearLayoutManager(this));
+        rvDetailStockPreview.setAdapter(stockPreviewAdapter);
     }
 
     private void setupToolbar() {
@@ -182,6 +227,17 @@ public class DetailAgencyActivity extends AppCompatActivity {
                 startActivity(intent);
             }
         });
+
+        // Botón "Ver todo el stock" (Opción A solicitada por el usuario)
+        btnDetailViewFullStock.setOnClickListener(v -> {
+            if (currentAgency != null) {
+                Intent intent = new Intent(DetailAgencyActivity.this, AgencyStockActivity.class);
+                intent.putExtra(AgencyStockActivity.EXTRA_AGENCY_ID, currentAgency.getId());
+                intent.putExtra(AgencyStockActivity.EXTRA_AGENCY_NAME, currentAgency.getNombre());
+                intent.putExtra(AgencyStockActivity.EXTRA_CLIENT_MODE, true);
+                startActivity(intent);
+            }
+        });
     }
 
     private void loadAgencyDetails() {
@@ -250,6 +306,46 @@ public class DetailAgencyActivity extends AppCompatActivity {
         boolean canEdit = sessionManager.isAdmin() || isOwnerAgency;
         btnEdit.setVisibility(canEdit ? View.VISIBLE : View.GONE);
         btnDelete.setVisibility(sessionManager.isAdmin() ? View.VISIBLE : View.GONE);
+
+        // Cargar vista previa del Stock de Vehículos de la Concesionaria
+        loadAgencyStockPreview(a.getId());
+    }
+
+    private void loadAgencyStockPreview(int agencyId) {
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            List<Vehicle> stock = vehicleDAO.getByAgencyId(agencyId);
+            AppExecutors.getInstance().mainThread().post(() -> {
+                int totalCount = stock.size();
+                tvDetailStockBadge.setText(totalCount + " en stock");
+
+                if (totalCount == 0) {
+                    rvDetailStockPreview.setVisibility(View.GONE);
+                    tvDetailStockEmpty.setVisibility(View.VISIBLE);
+                    btnDetailViewFullStock.setVisibility(View.GONE);
+                } else {
+                    tvDetailStockEmpty.setVisibility(View.GONE);
+                    rvDetailStockPreview.setVisibility(View.VISIBLE);
+                    btnDetailViewFullStock.setVisibility(View.VISIBLE);
+                    btnDetailViewFullStock.setText(getString(R.string.detail_btn_view_full_stock, totalCount));
+
+                    List<Vehicle> preview = stock.size() > 2 ? stock.subList(0, 2) : stock;
+                    stockPreviewAdapter.setVehicles(preview);
+                }
+            });
+        });
+    }
+
+    private void openRequestAppointmentForVehicle(Vehicle vehicle) {
+        if (currentAgency == null || vehicle == null) return;
+        Intent intent = new Intent(DetailAgencyActivity.this, RequestAppointmentActivity.class);
+        intent.putExtra(RequestAppointmentActivity.EXTRA_AGENCY_ID, currentAgency.getId());
+        intent.putExtra(RequestAppointmentActivity.EXTRA_AGENCY_NAME, currentAgency.getNombre());
+        intent.putExtra(RequestAppointmentActivity.EXTRA_VEHICLE_ID, vehicle.getId());
+        intent.putExtra(RequestAppointmentActivity.EXTRA_VEHICLE_INFO, vehicle.getFullTitle());
+        intent.putExtra(RequestAppointmentActivity.EXTRA_VEHICLE_YEAR, vehicle.getYear());
+        intent.putExtra(RequestAppointmentActivity.EXTRA_VEHICLE_PRICE, vehicle.getFormattedPrice());
+        intent.putExtra(RequestAppointmentActivity.EXTRA_VEHICLE_IMAGE, vehicle.getImagePath());
+        startActivity(intent);
     }
 
     private void confirmDeleteAgency() {

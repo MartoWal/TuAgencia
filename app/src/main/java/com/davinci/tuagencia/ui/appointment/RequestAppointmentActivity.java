@@ -4,7 +4,9 @@ import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import android.os.Bundle;
 import android.view.MenuItem;
+import android.view.View;
 import android.widget.ArrayAdapter;
+import android.widget.ImageView;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -14,6 +16,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 
+import com.bumptech.glide.Glide;
 import com.davinci.tuagencia.R;
 import com.davinci.tuagencia.data.AgencyDAO;
 import com.davinci.tuagencia.data.AppointmentDAO;
@@ -28,6 +31,7 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 
+import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
@@ -36,11 +40,17 @@ import java.util.Locale;
 /**
  * Pantalla para Solicitar y Agendar un Turno / Visita Programada a una Concesionaria.
  * Permite a los usuarios seleccionar motivo, fecha, horario y registrar su contacto.
+ * Si se solicita por un vehículo específico, bloquea automáticamente el motivo.
  */
 public class RequestAppointmentActivity extends AppCompatActivity {
 
     public static final String EXTRA_AGENCY_ID = "AGENCY_ID";
     public static final String EXTRA_AGENCY_NAME = "AGENCY_NAME";
+    public static final String EXTRA_VEHICLE_ID = "EXTRA_VEHICLE_ID";
+    public static final String EXTRA_VEHICLE_INFO = "EXTRA_VEHICLE_INFO";
+    public static final String EXTRA_VEHICLE_YEAR = "EXTRA_VEHICLE_YEAR";
+    public static final String EXTRA_VEHICLE_PRICE = "EXTRA_VEHICLE_PRICE";
+    public static final String EXTRA_VEHICLE_IMAGE = "EXTRA_VEHICLE_IMAGE";
 
     private Toolbar toolbar;
     private TextView tvAgencyName, tvAgencyAddress;
@@ -48,9 +58,23 @@ public class RequestAppointmentActivity extends AppCompatActivity {
     private TextInputEditText etDate, etTime, etClientName, etClientPhone, etClientEmail, etNotes;
     private MaterialButton btnConfirm;
 
+    // Vista previa del vehículo y motivo automático
+    private View cardSelectedVehicle;
+    private ImageView ivRequestVehiclePhoto;
+    private TextView tvRequestVehicleTitle, tvRequestVehiclePrice, tvRequestVehicleYear;
+    private View layoutManualReason, layoutLockedReason;
+    private TextView tvLockedReason;
+
     private int agencyId = -1;
     private String agencyName = "";
     private Agency currentAgency;
+
+    private int vehicleId = -1;
+    private String vehicleInfo = null;
+    private int vehicleYear = 0;
+    private String vehiclePrice = null;
+    private String vehicleImage = null;
+    private String autoFormattedReason = null;
 
     private AgencyDAO agencyDAO;
     private AppointmentDAO appointmentDAO;
@@ -74,11 +98,18 @@ public class RequestAppointmentActivity extends AppCompatActivity {
         agencyId = getIntent().getIntExtra(EXTRA_AGENCY_ID, -1);
         agencyName = getIntent().getStringExtra(EXTRA_AGENCY_NAME);
 
+        vehicleId = getIntent().getIntExtra(EXTRA_VEHICLE_ID, -1);
+        vehicleInfo = getIntent().getStringExtra(EXTRA_VEHICLE_INFO);
+        vehicleYear = getIntent().getIntExtra(EXTRA_VEHICLE_YEAR, 0);
+        vehiclePrice = getIntent().getStringExtra(EXTRA_VEHICLE_PRICE);
+        vehicleImage = getIntent().getStringExtra(EXTRA_VEHICLE_IMAGE);
+
         selectedCalendar = Calendar.getInstance();
 
         initViews();
         setupToolbar();
         setupReasonSpinner();
+        setupVehicleMode();
         loadData();
         setupPickers();
         setupListeners();
@@ -96,6 +127,60 @@ public class RequestAppointmentActivity extends AppCompatActivity {
         etClientEmail = findViewById(R.id.etClientEmail);
         etNotes = findViewById(R.id.etAppointmentNotes);
         btnConfirm = findViewById(R.id.btnConfirmAppointment);
+
+        cardSelectedVehicle = findViewById(R.id.cardSelectedVehicle);
+        ivRequestVehiclePhoto = findViewById(R.id.ivRequestVehiclePhoto);
+        tvRequestVehicleTitle = findViewById(R.id.tvRequestVehicleTitle);
+        tvRequestVehiclePrice = findViewById(R.id.tvRequestVehiclePrice);
+        tvRequestVehicleYear = findViewById(R.id.tvRequestVehicleYear);
+        layoutManualReason = findViewById(R.id.layoutManualReason);
+        layoutLockedReason = findViewById(R.id.layoutLockedReason);
+        tvLockedReason = findViewById(R.id.tvLockedReason);
+    }
+
+    private void setupVehicleMode() {
+        if (vehicleInfo != null && !vehicleInfo.trim().isEmpty()) {
+            cardSelectedVehicle.setVisibility(View.VISIBLE);
+            tvRequestVehicleTitle.setText(vehicleInfo);
+            tvRequestVehiclePrice.setText(vehiclePrice != null ? vehiclePrice : "");
+            if (vehicleYear > 0) {
+                tvRequestVehicleYear.setText(String.format(Locale.getDefault(), "Año %d", vehicleYear));
+                tvRequestVehicleYear.setVisibility(View.VISIBLE);
+            } else {
+                tvRequestVehicleYear.setVisibility(View.GONE);
+            }
+
+            if (vehicleImage != null && !vehicleImage.trim().isEmpty()) {
+                File file = new File(vehicleImage);
+                if (file.exists()) {
+                    Glide.with(this)
+                            .load(file)
+                            .centerCrop()
+                            .placeholder(R.drawable.ic_car)
+                            .error(R.drawable.ic_car)
+                            .into(ivRequestVehiclePhoto);
+                } else {
+                    Glide.with(this)
+                            .load(vehicleImage)
+                            .centerCrop()
+                            .placeholder(R.drawable.ic_car)
+                            .error(R.drawable.ic_car)
+                            .into(ivRequestVehiclePhoto);
+                }
+            } else {
+                ivRequestVehiclePhoto.setImageResource(R.drawable.ic_car);
+            }
+
+            // Motivo fijado automáticamente para evitar errores humanos y agilizar la reserva
+            autoFormattedReason = getString(R.string.appointment_reason_auto_format, vehicleInfo, vehicleYear);
+            layoutManualReason.setVisibility(View.GONE);
+            layoutLockedReason.setVisibility(View.VISIBLE);
+            tvLockedReason.setText(autoFormattedReason);
+        } else {
+            cardSelectedVehicle.setVisibility(View.GONE);
+            layoutManualReason.setVisibility(View.VISIBLE);
+            layoutLockedReason.setVisibility(View.GONE);
+        }
     }
 
     private void setupToolbar() {
@@ -230,7 +315,12 @@ public class RequestAppointmentActivity extends AppCompatActivity {
         }
 
         String clientEmail = etClientEmail.getText() != null ? etClientEmail.getText().toString().trim() : "";
-        String reason = spinnerReason.getSelectedItem() != null ? spinnerReason.getSelectedItem().toString() : "Visita comercial";
+        String reason;
+        if (autoFormattedReason != null && !autoFormattedReason.trim().isEmpty()) {
+            reason = autoFormattedReason;
+        } else {
+            reason = spinnerReason.getSelectedItem() != null ? spinnerReason.getSelectedItem().toString() : "Visita comercial";
+        }
         String notes = etNotes.getText() != null ? etNotes.getText().toString().trim() : "";
 
         // Asegurar que agencyName y agencyId sean válidos y no nulos

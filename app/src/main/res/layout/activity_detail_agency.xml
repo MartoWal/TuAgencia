@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/background">
@@ -325,6 +326,109 @@
                         android:layout_marginTop="6dp"
                         android:textColor="@color/text_secondary"
                         android:textSize="13sp" />
+
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Card Apartado: Catálogo y Stock de Vehículos de la Agencia -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardDetailStockSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                app:cardBackgroundColor="@color/surface"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="1.5dp"
+                app:strokeColor="@color/stroke"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:contentDescription="@string/detail_section_stock"
+                            android:src="@drawable/ic_car"
+                            app:tint="@color/primary" />
+
+                        <TextView
+                            style="@style/TuAgencia.SectionHeader"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:layout_weight="1"
+                            android:text="@string/detail_section_stock" />
+
+                        <TextView
+                            android:id="@+id/tvDetailStockBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_badge_new"
+                            android:fontFamily="sans-serif-medium"
+                            android:paddingStart="8dp"
+                            android:paddingTop="3dp"
+                            android:paddingEnd="8dp"
+                            android:paddingBottom="3dp"
+                            android:text="0 en stock"
+                            android:textColor="@color/badge_new_car_text"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvDetailStockSubtitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/stock_subtitle"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp" />
+
+                    <!-- Mini Lista / Preview del Stock -->
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rvDetailStockPreview"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:nestedScrollingEnabled="false"
+                        android:visibility="gone"
+                        tools:itemCount="2"
+                        tools:listitem="@layout/item_vehicle_card"
+                        tools:visibility="visible" />
+
+                    <!-- Mensaje si no hay vehículos aún -->
+                    <TextView
+                        android:id="@+id/tvDetailStockEmpty"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/stock_empty_client_desc"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp"
+                        android:visibility="gone" />
+
+                    <!-- Botón "Ver todo el stock (X vehículos) →" -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnDetailViewFullStock"
+                        style="@style/TuAgencia.Button.Primary"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="14dp"
+                        android:text="@string/detail_btn_view_full_stock"
+                        android:textSize="13sp"
+                        app:icon="@drawable/ic_car"
+                        app:iconGravity="textStart"
+                        app:iconSize="18dp"
+                        app:iconTint="@color/text_on_primary" />
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

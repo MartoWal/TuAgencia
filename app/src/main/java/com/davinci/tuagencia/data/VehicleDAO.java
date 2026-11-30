@@ -1,0 +1,288 @@
+package com.davinci.tuagencia.data;
+
+import android.content.ContentValues;
+import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+
+import com.davinci.tuagencia.model.Vehicle;
+import com.davinci.tuagencia.util.ImageStorageHelper;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Data Access Object (DAO) para la gestión CRUD, filtrado y ordenamiento
+ * del catálogo de vehículos y stock comercial de cada concesionaria.
+ */
+public class VehicleDAO {
+
+    private final DatabaseHelper dbHelper;
+
+    public VehicleDAO(Context context) {
+        this.dbHelper = DatabaseHelper.getInstance(context);
+    }
+
+    /**
+     * Da de alta un nuevo vehículo en la base de datos (CREATE).
+     */
+    public long insert(Vehicle vehicle) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ContentValues values = new ContentValues();
+
+        String now = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(new Date());
+
+        values.put(DatabaseHelper.COL_VEH_AGENCY_ID, vehicle.getAgencyId());
+        values.put(DatabaseHelper.COL_VEH_BRAND, vehicle.getBrand());
+        values.put(DatabaseHelper.COL_VEH_MODEL, vehicle.getModel());
+        values.put(DatabaseHelper.COL_VEH_VERSION, vehicle.getVersion());
+        values.put(DatabaseHelper.COL_VEH_YEAR, vehicle.getYear());
+        values.put(DatabaseHelper.COL_VEH_PRICE, vehicle.getPrice());
+        values.put(DatabaseHelper.COL_VEH_CURRENCY, vehicle.getCurrency());
+        values.put(DatabaseHelper.COL_VEH_MILEAGE, vehicle.getMileage());
+        values.put(DatabaseHelper.COL_VEH_CONDITION, vehicle.getCondition());
+        values.put(DatabaseHelper.COL_VEH_TRANSMISSION, vehicle.getTransmission());
+        values.put(DatabaseHelper.COL_VEH_FUEL_TYPE, vehicle.getFuelType());
+        values.put(DatabaseHelper.COL_VEH_COLOR, vehicle.getColor());
+        values.put(DatabaseHelper.COL_VEH_IMAGE_PATH, vehicle.getImagePath());
+        values.put(DatabaseHelper.COL_VEH_DESCRIPTION, vehicle.getDescription());
+        values.put(DatabaseHelper.COL_VEH_STATUS, vehicle.getStatus());
+        values.put(DatabaseHelper.COL_VEH_CREATED_AT, now);
+        values.put(DatabaseHelper.COL_VEH_UPDATED_AT, now);
+
+        long id = db.insert(DatabaseHelper.TABLE_VEHICLES, null, values);
+        if (id > 0) {
+            vehicle.setId((int) id);
+        }
+        return id;
+    }
+
+    /**
+     * Actualiza un vehículo existente en la base de datos (UPDATE).
+     */
+    public int update(Vehicle vehicle) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ContentValues values = new ContentValues();
+
+        String now = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(new Date());
+
+        values.put(DatabaseHelper.COL_VEH_BRAND, vehicle.getBrand());
+        values.put(DatabaseHelper.COL_VEH_MODEL, vehicle.getModel());
+        values.put(DatabaseHelper.COL_VEH_VERSION, vehicle.getVersion());
+        values.put(DatabaseHelper.COL_VEH_YEAR, vehicle.getYear());
+        values.put(DatabaseHelper.COL_VEH_PRICE, vehicle.getPrice());
+        values.put(DatabaseHelper.COL_VEH_CURRENCY, vehicle.getCurrency());
+        values.put(DatabaseHelper.COL_VEH_MILEAGE, vehicle.getMileage());
+        values.put(DatabaseHelper.COL_VEH_CONDITION, vehicle.getCondition());
+        values.put(DatabaseHelper.COL_VEH_TRANSMISSION, vehicle.getTransmission());
+        values.put(DatabaseHelper.COL_VEH_FUEL_TYPE, vehicle.getFuelType());
+        values.put(DatabaseHelper.COL_VEH_COLOR, vehicle.getColor());
+        values.put(DatabaseHelper.COL_VEH_IMAGE_PATH, vehicle.getImagePath());
+        values.put(DatabaseHelper.COL_VEH_DESCRIPTION, vehicle.getDescription());
+        values.put(DatabaseHelper.COL_VEH_STATUS, vehicle.getStatus());
+        values.put(DatabaseHelper.COL_VEH_UPDATED_AT, now);
+
+        return db.update(DatabaseHelper.TABLE_VEHICLES, values,
+                DatabaseHelper.COL_VEH_ID + " = ?",
+                new String[]{String.valueOf(vehicle.getId())});
+    }
+
+    /**
+     * Actualiza el estado comercial de un vehículo (Disponible, Reservado, Vendido, Pausado).
+     */
+    public int updateStatus(int vehicleId, String newStatus) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        String now = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(new Date());
+        values.put(DatabaseHelper.COL_VEH_STATUS, newStatus);
+        values.put(DatabaseHelper.COL_VEH_UPDATED_AT, now);
+
+        return db.update(DatabaseHelper.TABLE_VEHICLES, values,
+                DatabaseHelper.COL_VEH_ID + " = ?",
+                new String[]{String.valueOf(vehicleId)});
+    }
+
+    /**
+     * Elimina un vehículo por su ID (DELETE) y borra físicamente su foto local.
+     */
+    public int delete(int vehicleId) {
+        Vehicle v = getById(vehicleId);
+        if (v != null && v.getImagePath() != null) {
+            ImageStorageHelper.deleteImage(v.getImagePath());
+        }
+
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        return db.delete(DatabaseHelper.TABLE_VEHICLES,
+                DatabaseHelper.COL_VEH_ID + " = ?",
+                new String[]{String.valueOf(vehicleId)});
+    }
+
+    /**
+     * Elimina todos los vehículos asociados a una concesionaria y borra sus fotos.
+     */
+    public int deleteByAgencyId(int agencyId) {
+        List<Vehicle> list = getByAgencyId(agencyId);
+        for (Vehicle v : list) {
+            if (v.getImagePath() != null) {
+                ImageStorageHelper.deleteImage(v.getImagePath());
+            }
+        }
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        return db.delete(DatabaseHelper.TABLE_VEHICLES,
+                DatabaseHelper.COL_VEH_AGENCY_ID + " = ?",
+                new String[]{String.valueOf(agencyId)});
+    }
+
+    /**
+     * Obtiene un vehículo por su ID (READ).
+     */
+    public Vehicle getById(int vehicleId) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        Cursor cursor = db.query(DatabaseHelper.TABLE_VEHICLES, null,
+                DatabaseHelper.COL_VEH_ID + " = ?",
+                new String[]{String.valueOf(vehicleId)},
+                null, null, null);
+
+        Vehicle vehicle = null;
+        if (cursor != null) {
+            if (cursor.moveToFirst()) {
+                vehicle = mapCursorToVehicle(cursor);
+            }
+            cursor.close();
+        }
+        return vehicle;
+    }
+
+    /**
+     * Obtiene todos los vehículos de una concesionaria específica.
+     */
+    public List<Vehicle> getByAgencyId(int agencyId) {
+        return filterStock(agencyId, null, "TODOS", "TODOS", "NEWEST_FIRST");
+    }
+
+    /**
+     * Consulta avanzada con búsqueda multivariable, filtros por condición/estado y ordenamiento.
+     */
+    public List<Vehicle> filterStock(int agencyId, String query, String conditionFilter,
+                                    String statusFilter, String sortBy) {
+        List<Vehicle> list = new ArrayList<>();
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+
+        StringBuilder selection = new StringBuilder(DatabaseHelper.COL_VEH_AGENCY_ID + " = ?");
+        List<String> selectionArgs = new ArrayList<>();
+        selectionArgs.add(String.valueOf(agencyId));
+
+        // Filtro de búsqueda por modelo, marca o versión
+        if (query != null && !query.trim().isEmpty()) {
+            selection.append(" AND (")
+                    .append(DatabaseHelper.COL_VEH_BRAND).append(" LIKE ? OR ")
+                    .append(DatabaseHelper.COL_VEH_MODEL).append(" LIKE ? OR ")
+                    .append(DatabaseHelper.COL_VEH_VERSION).append(" LIKE ?)");
+            String wildcard = "%" + query.trim() + "%";
+            selectionArgs.add(wildcard);
+            selectionArgs.add(wildcard);
+            selectionArgs.add(wildcard);
+        }
+
+        // Filtro por Condición (0KM o USADO)
+        if (conditionFilter != null && !conditionFilter.equalsIgnoreCase("TODOS")) {
+            selection.append(" AND ").append(DatabaseHelper.COL_VEH_CONDITION).append(" = ?");
+            selectionArgs.add(conditionFilter.toUpperCase(Locale.ROOT));
+        }
+
+        // Filtro por Estado (DISPONIBLE, RESERVADO, VENDIDO, PAUSADO)
+        if (statusFilter != null && !statusFilter.equalsIgnoreCase("TODOS")) {
+            selection.append(" AND ").append(DatabaseHelper.COL_VEH_STATUS).append(" = ?");
+            selectionArgs.add(statusFilter.toUpperCase(Locale.ROOT));
+        }
+
+        // Ordenamiento
+        String orderBy;
+        if ("PRICE_ASC".equalsIgnoreCase(sortBy)) {
+            orderBy = DatabaseHelper.COL_VEH_PRICE + " ASC";
+        } else if ("PRICE_DESC".equalsIgnoreCase(sortBy)) {
+            orderBy = DatabaseHelper.COL_VEH_PRICE + " DESC";
+        } else if ("YEAR_DESC".equalsIgnoreCase(sortBy)) {
+            orderBy = DatabaseHelper.COL_VEH_YEAR + " DESC";
+        } else if ("MILEAGE_ASC".equalsIgnoreCase(sortBy)) {
+            orderBy = DatabaseHelper.COL_VEH_MILEAGE + " ASC";
+        } else {
+            // Predeterminado: Más recientes primero por ID
+            orderBy = DatabaseHelper.COL_VEH_ID + " DESC";
+        }
+
+        Cursor cursor = db.query(DatabaseHelper.TABLE_VEHICLES, null,
+                selection.toString(),
+                selectionArgs.toArray(new String[0]),
+                null, null, orderBy);
+
+        if (cursor != null) {
+            while (cursor.moveToNext()) {
+                list.add(mapCursorToVehicle(cursor));
+            }
+            cursor.close();
+        }
+        return list;
+    }
+
+    /**
+     * Retorna la cantidad total de vehículos en el stock de una agencia.
+     */
+    public int getStockCount(int agencyId) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        Cursor cursor = db.rawQuery("SELECT COUNT(*) FROM " + DatabaseHelper.TABLE_VEHICLES
+                + " WHERE " + DatabaseHelper.COL_VEH_AGENCY_ID + " = ?", new String[]{String.valueOf(agencyId)});
+        int count = 0;
+        if (cursor != null) {
+            if (cursor.moveToFirst()) {
+                count = cursor.getInt(0);
+            }
+            cursor.close();
+        }
+        return count;
+    }
+
+    /**
+     * Retorna la cantidad de vehículos disponibles para la venta.
+     */
+    public int getAvailableCount(int agencyId) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        Cursor cursor = db.rawQuery("SELECT COUNT(*) FROM " + DatabaseHelper.TABLE_VEHICLES
+                + " WHERE " + DatabaseHelper.COL_VEH_AGENCY_ID + " = ? AND "
+                + DatabaseHelper.COL_VEH_STATUS + " = 'DISPONIBLE'", new String[]{String.valueOf(agencyId)});
+        int count = 0;
+        if (cursor != null) {
+            if (cursor.moveToFirst()) {
+                count = cursor.getInt(0);
+            }
+            cursor.close();
+        }
+        return count;
+    }
+
+    private Vehicle mapCursorToVehicle(Cursor cursor) {
+        Vehicle v = new Vehicle();
+        v.setId(cursor.getInt(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_VEH_ID)));
+        v.setAgencyId(cursor.getInt(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_VEH_AGENCY_ID)));
+        v.setBrand(cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_VEH_BRAND)));
+        v.setModel(cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_VEH_MODEL)));
+        v.setVersion(cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_VEH_VERSION)));
+        v.setYear(cursor.getInt(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_VEH_YEAR)));
+        v.setPrice(cursor.getDouble(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_VEH_PRICE)));
+        v.setCurrency(cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_VEH_CURRENCY)));
+        v.setMileage(cursor.getInt(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_VEH_MILEAGE)));
+        v.setCondition(cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_VEH_CONDITION)));
+        v.setTransmission(cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_VEH_TRANSMISSION)));
+        v.setFuelType(cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_VEH_FUEL_TYPE)));
+        v.setColor(cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_VEH_COLOR)));
+        v.setImagePath(cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_VEH_IMAGE_PATH)));
+        v.setDescription(cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_VEH_DESCRIPTION)));
+        v.setStatus(cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_VEH_STATUS)));
+        v.setCreatedAt(cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_VEH_CREATED_AT)));
+        v.setUpdatedAt(cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_VEH_UPDATED_AT)));
+        return v;
+    }
+}

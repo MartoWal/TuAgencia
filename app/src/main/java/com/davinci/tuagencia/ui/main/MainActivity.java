@@ -28,6 +28,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.davinci.tuagencia.R;
 import com.davinci.tuagencia.data.AgencyDAO;
 import com.davinci.tuagencia.data.AppointmentDAO;
+import com.davinci.tuagencia.data.VehicleDAO;
 import com.davinci.tuagencia.model.Agency;
 import com.davinci.tuagencia.ui.agency.AddEditAgencyActivity;
 import com.davinci.tuagencia.ui.agency.DetailAgencyActivity;
@@ -35,10 +36,12 @@ import com.davinci.tuagencia.ui.appointment.AppointmentsActivity;
 import com.davinci.tuagencia.ui.auth.LoginActivity;
 import com.davinci.tuagencia.ui.compare.CompareAgenciesActivity;
 import com.davinci.tuagencia.ui.profile.UserProfileActivity;
+import com.davinci.tuagencia.ui.vehicle.AgencyStockActivity;
 import com.davinci.tuagencia.util.AppExecutors;
 import com.davinci.tuagencia.util.GeoLocationHelper;
 import com.davinci.tuagencia.util.SessionManager;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import java.util.ArrayList;
@@ -75,6 +78,9 @@ public class MainActivity extends AppCompatActivity {
     private TextView tvDashAgencyName, tvDashFleetBadge, tvDashRating;
     private TextView tvDashKpiTotalTurnos, tvDashKpiPendingTurnos;
     private MaterialButton btnDashManageAppointments;
+    private TextView tvDashKpiTotalStock, tvDashKpiAvailableStock;
+    private MaterialCardView cardDashKpiTotalStock, cardDashKpiAvailableStock;
+    private MaterialButton btnDashManageStock;
     private TextView tvDashAddress, tvDashPhone, tvDashWeb, tvDashBrands, tvDashCuit;
     private View layoutDashWeb;
     private MaterialButton btnDashMap, btnDashCall, btnDashWeb, btnDashEditAgency, btnDashManageProfile, btnDashRegisterAgency;
@@ -85,6 +91,7 @@ public class MainActivity extends AppCompatActivity {
 
     private AgencyDAO agencyDAO;
     private AppointmentDAO appointmentDAO;
+    private VehicleDAO vehicleDAO;
     private AgencyAdapter agencyAdapter;
     private SessionManager sessionManager;
     private Agency myAgency = null;
@@ -100,6 +107,7 @@ public class MainActivity extends AppCompatActivity {
 
         agencyDAO = new AgencyDAO(this);
         appointmentDAO = new AppointmentDAO(this);
+        vehicleDAO = new VehicleDAO(this);
         sessionManager = new SessionManager(this);
 
         initViews();
@@ -144,6 +152,14 @@ public class MainActivity extends AppCompatActivity {
         tvDashKpiTotalTurnos = findViewById(R.id.tvDashKpiTotalTurnos);
         tvDashKpiPendingTurnos = findViewById(R.id.tvDashKpiPendingTurnos);
         btnDashManageAppointments = findViewById(R.id.btnDashManageAppointments);
+
+        // Stock y Catálogo de Vehículos
+        tvDashKpiTotalStock = findViewById(R.id.tvDashKpiTotalStock);
+        tvDashKpiAvailableStock = findViewById(R.id.tvDashKpiAvailableStock);
+        cardDashKpiTotalStock = findViewById(R.id.cardDashKpiTotalStock);
+        cardDashKpiAvailableStock = findViewById(R.id.cardDashKpiAvailableStock);
+        btnDashManageStock = findViewById(R.id.btnDashManageStock);
+
         tvDashAddress = findViewById(R.id.tvDashAddress);
         tvDashPhone = findViewById(R.id.tvDashPhone);
         tvDashWeb = findViewById(R.id.tvDashWeb);
@@ -277,6 +293,17 @@ public class MainActivity extends AppCompatActivity {
             startActivity(intent);
         });
 
+        View.OnClickListener openStockListener = v -> {
+            if (myAgency != null) {
+                Intent intent = new Intent(MainActivity.this, AgencyStockActivity.class);
+                intent.putExtra(AgencyStockActivity.EXTRA_AGENCY_ID, myAgency.getId());
+                startActivity(intent);
+            }
+        };
+        btnDashManageStock.setOnClickListener(openStockListener);
+        cardDashKpiTotalStock.setOnClickListener(openStockListener);
+        cardDashKpiAvailableStock.setOnClickListener(openStockListener);
+
         btnDashMap.setOnClickListener(v -> {
             if (myAgency != null) {
                 GeoLocationHelper.openGoogleMaps(
@@ -356,26 +383,37 @@ public class MainActivity extends AppCompatActivity {
 
         AppExecutors.getInstance().diskIO().execute(() -> {
             Agency ownAgency = agencyDAO.getByUserId(currentUserId);
+            if (ownAgency == null && sessionManager.isAgency()) {
+                ownAgency = agencyDAO.repairOrLinkAgencyForUser(currentUserId, sessionManager.getUserEmail());
+            }
+
             int totalTurnos = 0;
             int pendingTurnos = 0;
+            int totalStock = 0;
+            int availableStock = 0;
 
             if (ownAgency != null) {
                 totalTurnos = appointmentDAO.getTotalCountByAgencyId(ownAgency.getId());
                 pendingTurnos = appointmentDAO.getPendingCountByAgencyId(ownAgency.getId());
+                totalStock = vehicleDAO.getStockCount(ownAgency.getId());
+                availableStock = vehicleDAO.getAvailableCount(ownAgency.getId());
             }
 
+            final Agency finalAgency = ownAgency;
             final int finalTotal = totalTurnos;
             final int finalPending = pendingTurnos;
+            final int finalStock = totalStock;
+            final int finalAvailable = availableStock;
 
             AppExecutors.getInstance().mainThread().post(() -> {
                 pbLoading.setVisibility(View.GONE);
-                myAgency = ownAgency;
-                bindAgencyDashboard(ownAgency, finalTotal, finalPending);
+                myAgency = finalAgency;
+                bindAgencyDashboard(finalAgency, finalTotal, finalPending, finalStock, finalAvailable);
             });
         });
     }
 
-    private void bindAgencyDashboard(Agency ownAgency, int totalTurnos, int pendingTurnos) {
+    private void bindAgencyDashboard(Agency ownAgency, int totalTurnos, int pendingTurnos, int totalStock, int availableStock) {
         if (ownAgency != null) {
             layoutDashContent.setVisibility(View.VISIBLE);
             layoutDashEmptyAgency.setVisibility(View.GONE);
@@ -383,6 +421,10 @@ public class MainActivity extends AppCompatActivity {
             tvDashAgencyName.setText(ownAgency.getNombre());
             tvDashFleetBadge.setText(ownAgency.getTipoVehiculos());
             tvDashRating.setText(String.format(Locale.US, "%.1f", ownAgency.getCalificacion()));
+
+            // Métricas de Stock de Vehículos
+            tvDashKpiTotalStock.setText(String.valueOf(totalStock));
+            tvDashKpiAvailableStock.setText(String.valueOf(availableStock));
 
             // Métricas de Turnos
             tvDashKpiTotalTurnos.setText(String.valueOf(totalTurnos));
