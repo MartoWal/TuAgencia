@@ -233,8 +233,8 @@ public class AgencyStockActivity extends AppCompatActivity implements VehicleAda
     private void resolveAgencyAndLoadStock() {
         currentAgencyId = getIntent().getIntExtra(EXTRA_AGENCY_ID, -1);
         if (currentAgencyId > 0) {
-            if (agencyName == null || agencyName.trim().isEmpty()) {
-                AppExecutors.getInstance().diskIO().execute(() -> {
+            AppExecutors.getInstance().diskIO().execute(() -> {
+                if (agencyName == null || agencyName.trim().isEmpty()) {
                     Agency ag = agencyDAO.getById(currentAgencyId);
                     if (ag != null) {
                         agencyName = ag.getNombre();
@@ -244,9 +244,11 @@ public class AgencyStockActivity extends AppCompatActivity implements VehicleAda
                             }
                         });
                     }
-                });
-            }
-            loadStock();
+                }
+                // Sincronizar stock con la nube (Supabase) al abrir la pantalla
+                vehicleDAO.syncAgencyVehiclesFromCloud(currentAgencyId);
+                AppExecutors.getInstance().mainThread().post(this::loadStock);
+            });
             return;
         }
 
@@ -255,6 +257,7 @@ public class AgencyStockActivity extends AppCompatActivity implements VehicleAda
             if (agency != null) {
                 currentAgencyId = agency.getId();
                 agencyName = agency.getNombre();
+                vehicleDAO.syncAgencyVehiclesFromCloud(currentAgencyId);
             }
             AppExecutors.getInstance().mainThread().post(this::loadStock);
         });

@@ -15,6 +15,7 @@ import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions;
 import com.davinci.tuagencia.R;
+import com.davinci.tuagencia.data.SupabaseConfig;
 import com.davinci.tuagencia.model.Vehicle;
 import com.google.android.material.button.MaterialButton;
 
@@ -178,18 +179,32 @@ public class VehicleAdapter extends RecyclerView.Adapter<VehicleAdapter.VehicleV
                 }
             }
 
-            // 3. Carga de Foto de Alta Velocidad con Glide y Caché
-            if (vehicle.getImagePath() != null && !vehicle.getImagePath().trim().isEmpty()) {
-                File imgFile = new File(vehicle.getImagePath());
-                if (imgFile.exists()) {
+            // 3. Carga de Foto de Alta Velocidad con Glide y Caché (soporta URL en la nube y archivo local)
+            String photoPath = vehicle.getImagePath();
+            if (photoPath != null && !photoPath.trim().isEmpty()) {
+                if (SupabaseConfig.isCloudUrl(photoPath)) {
                     Glide.with(context)
-                            .load(imgFile)
+                            .load(photoPath)
                             .diskCacheStrategy(DiskCacheStrategy.ALL)
                             .centerCrop()
+                            .placeholder(R.drawable.ic_car)
+                            .error(R.drawable.ic_car)
                             .transition(DrawableTransitionOptions.withCrossFade(200))
                             .into(ivPhoto);
                 } else {
-                    ivPhoto.setImageResource(R.drawable.ic_car);
+                    File imgFile = new File(photoPath);
+                    if (imgFile.exists()) {
+                        Glide.with(context)
+                                .load(imgFile)
+                                .diskCacheStrategy(DiskCacheStrategy.ALL)
+                                .centerCrop()
+                                .placeholder(R.drawable.ic_car)
+                                .error(R.drawable.ic_car)
+                                .transition(DrawableTransitionOptions.withCrossFade(200))
+                                .into(ivPhoto);
+                    } else {
+                        ivPhoto.setImageResource(R.drawable.ic_car);
+                    }
                 }
             } else {
                 ivPhoto.setImageResource(R.drawable.ic_car);

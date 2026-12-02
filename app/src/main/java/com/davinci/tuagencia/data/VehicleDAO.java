@@ -27,14 +27,67 @@ public class VehicleDAO {
     }
 
     /**
-     * Da de alta un nuevo vehículo en la base de datos (CREATE).
+     * Sincroniza el stock de una concesionaria con Supabase.
+     * - Si la nube tiene vehículos para la agencia, actualiza la caché local SQLite.
+     * - Si la nube está vacía para la agencia pero hay vehículos demo locales, los sube una vez.
+     * - Si no hay conexión, mantiene intactos los datos locales SQLite.
      */
-    public long insert(Vehicle vehicle) {
+    public boolean syncAgencyVehiclesFromCloud(int agencyId) {
+        if (agencyId <= 0 || !SupabaseConfig.isConfigured()) return false;
+
+        List<Vehicle> remoteList = SupabaseVehicleService.fetchVehiclesByAgencyId(agencyId);
+        if (remoteList == null) {
+            return false; // Sin conexión o error de red
+        }
+
+        if (remoteList.isEmpty()) {
+            List<Vehicle> localList = getByAgencyId(agencyId);
+            if (localList.isEmpty()) {
+                return true;
+            }
+            // Subir vehículos demo locales iniciales a Supabase para inicializar la nube
+            List<Vehicle> uploadedList = new ArrayList<>();
+            for (Vehicle local : localList) {
+                long cloudId = SupabaseVehicleService.insertVehicle(local);
+                if (cloudId > 0) {
+                    local.setId((int) cloudId);
+                    uploadedList.add(local);
+                }
+            }
+            if (!uploadedList.isEmpty()) {
+                replaceLocalAgencyVehicles(agencyId, uploadedList);
+            }
+            return true;
+        }
+
+        replaceLocalAgencyVehicles(agencyId, remoteList);
+        return true;
+    }
+
+    private void replaceLocalAgencyVehicles(int agencyId, List<Vehicle> vehicles) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            db.delete(DatabaseHelper.TABLE_VEHICLES,
+                    DatabaseHelper.COL_VEH_AGENCY_ID + " = ?",
+                    new String[]{String.valueOf(agencyId)});
+
+            for (Vehicle v : vehicles) {
+                ContentValues values = buildContentValues(v, true);
+                db.insertWithOnConflict(DatabaseHelper.TABLE_VEHICLES, null, values,
+                        SQLiteDatabase.CONFLICT_REPLACE);
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    private ContentValues buildContentValues(Vehicle vehicle, boolean includeId) {
         ContentValues values = new ContentValues();
-
-        String now = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(new Date());
-
+        if (includeId && vehicle.getId() > 0) {
+            values.put(DatabaseHelper.COL_VEH_ID, vehicle.getId());
+        }
         values.put(DatabaseHelper.COL_VEH_AGENCY_ID, vehicle.getAgencyId());
         values.put(DatabaseHelper.COL_VEH_BRAND, vehicle.getBrand());
         values.put(DatabaseHelper.COL_VEH_MODEL, vehicle.getModel());
@@ -50,9 +103,32 @@ public class VehicleDAO {
         values.put(DatabaseHelper.COL_VEH_IMAGE_PATH, vehicle.getImagePath());
         values.put(DatabaseHelper.COL_VEH_DESCRIPTION, vehicle.getDescription());
         values.put(DatabaseHelper.COL_VEH_STATUS, vehicle.getStatus());
-        values.put(DatabaseHelper.COL_VEH_CREATED_AT, now);
-        values.put(DatabaseHelper.COL_VEH_UPDATED_AT, now);
+        values.put(DatabaseHelper.COL_VEH_CREATED_AT, vehicle.getCreatedAt());
+        values.put(DatabaseHelper.COL_VEH_UPDATED_AT, vehicle.getUpdatedAt());
+        return values;
+    }
 
+    /**
+     * Da de alta un nuevo vehículo en Supabase y en la caché local SQLite (CREATE).
+     */
+    public long insert(Vehicle vehicle) {
+        String now = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(new Date());
+        if (vehicle.getCreatedAt() == null || vehicle.getCreatedAt().isEmpty()) {
+            vehicle.setCreatedAt(now);
+        }
+        vehicle.setUpdatedAt(now);
+
+        long cloudId = SupabaseVehicleService.insertVehicle(vehicle);
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+
+        if (cloudId > 0) {
+            vehicle.setId((int) cloudId);
+            ContentValues values = buildContentValues(vehicle, true);
+            db.insertWithOnConflict(DatabaseHelper.TABLE_VEHICLES, null, values, SQLiteDatabase.CONFLICT_REPLACE);
+            return cloudId;
+        }
+
+        ContentValues values = buildContentValues(vehicle, false);
         long id = db.insert(DatabaseHelper.TABLE_VEHICLES, null, values);
         if (id > 0) {
             vehicle.setId((int) id);
@@ -61,30 +137,31 @@ public class VehicleDAO {
     }
 
     /**
-     * Actualiza un vehículo existente en la base de datos (UPDATE).
+     * Actualiza un vehículo existente en Supabase y en SQLite (UPDATE).
      */
     public int update(Vehicle vehicle) {
-        SQLiteDatabase db = dbHelper.getWritableDatabase();
-        ContentValues values = new ContentValues();
-
         String now = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(new Date());
+        if (vehicle.getCreatedAt() == null || vehicle.getCreatedAt().isEmpty()) {
+            vehicle.setCreatedAt(now);
+        }
+        vehicle.setUpdatedAt(now);
 
-        values.put(DatabaseHelper.COL_VEH_BRAND, vehicle.getBrand());
-        values.put(DatabaseHelper.COL_VEH_MODEL, vehicle.getModel());
-        values.put(DatabaseHelper.COL_VEH_VERSION, vehicle.getVersion());
-        values.put(DatabaseHelper.COL_VEH_YEAR, vehicle.getYear());
-        values.put(DatabaseHelper.COL_VEH_PRICE, vehicle.getPrice());
-        values.put(DatabaseHelper.COL_VEH_CURRENCY, vehicle.getCurrency());
-        values.put(DatabaseHelper.COL_VEH_MILEAGE, vehicle.getMileage());
-        values.put(DatabaseHelper.COL_VEH_CONDITION, vehicle.getCondition());
-        values.put(DatabaseHelper.COL_VEH_TRANSMISSION, vehicle.getTransmission());
-        values.put(DatabaseHelper.COL_VEH_FUEL_TYPE, vehicle.getFuelType());
-        values.put(DatabaseHelper.COL_VEH_COLOR, vehicle.getColor());
-        values.put(DatabaseHelper.COL_VEH_IMAGE_PATH, vehicle.getImagePath());
-        values.put(DatabaseHelper.COL_VEH_DESCRIPTION, vehicle.getDescription());
-        values.put(DatabaseHelper.COL_VEH_STATUS, vehicle.getStatus());
-        values.put(DatabaseHelper.COL_VEH_UPDATED_AT, now);
+        int oldId = vehicle.getId();
+        long cloudId = SupabaseVehicleService.upsertVehicle(vehicle);
 
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        if (cloudId > 0 && cloudId != oldId) {
+            db.delete(DatabaseHelper.TABLE_VEHICLES,
+                    DatabaseHelper.COL_VEH_ID + " = ?",
+                    new String[]{String.valueOf(oldId)});
+            vehicle.setId((int) cloudId);
+            ContentValues values = buildContentValues(vehicle, true);
+            long inserted = db.insertWithOnConflict(DatabaseHelper.TABLE_VEHICLES, null, values,
+                    SQLiteDatabase.CONFLICT_REPLACE);
+            return inserted > 0 ? 1 : 0;
+        }
+
+        ContentValues values = buildContentValues(vehicle, false);
         return db.update(DatabaseHelper.TABLE_VEHICLES, values,
                 DatabaseHelper.COL_VEH_ID + " = ?",
                 new String[]{String.valueOf(vehicle.getId())});
@@ -100,19 +177,27 @@ public class VehicleDAO {
         values.put(DatabaseHelper.COL_VEH_STATUS, newStatus);
         values.put(DatabaseHelper.COL_VEH_UPDATED_AT, now);
 
+        SupabaseVehicleService.updateVehicleStatus(vehicleId, newStatus, now);
+
         return db.update(DatabaseHelper.TABLE_VEHICLES, values,
                 DatabaseHelper.COL_VEH_ID + " = ?",
                 new String[]{String.valueOf(vehicleId)});
     }
 
     /**
-     * Elimina un vehículo por su ID (DELETE) y borra físicamente su foto local.
+     * Elimina un vehículo por su ID (DELETE) en Supabase y SQLite, borrando su foto asociada.
      */
     public int delete(int vehicleId) {
         Vehicle v = getById(vehicleId);
         if (v != null && v.getImagePath() != null) {
-            ImageStorageHelper.deleteImage(v.getImagePath());
+            if (SupabaseConfig.isCloudUrl(v.getImagePath())) {
+                SupabaseVehicleService.deleteVehiclePhotoByUrl(v.getImagePath());
+            } else {
+                ImageStorageHelper.deleteImage(v.getImagePath());
+            }
         }
+
+        SupabaseVehicleService.deleteVehicle(vehicleId);
 
         SQLiteDatabase db = dbHelper.getWritableDatabase();
         return db.delete(DatabaseHelper.TABLE_VEHICLES,
@@ -127,8 +212,13 @@ public class VehicleDAO {
         List<Vehicle> list = getByAgencyId(agencyId);
         for (Vehicle v : list) {
             if (v.getImagePath() != null) {
-                ImageStorageHelper.deleteImage(v.getImagePath());
+                if (SupabaseConfig.isCloudUrl(v.getImagePath())) {
+                    SupabaseVehicleService.deleteVehiclePhotoByUrl(v.getImagePath());
+                } else {
+                    ImageStorageHelper.deleteImage(v.getImagePath());
+                }
             }
+            SupabaseVehicleService.deleteVehicle(v.getId());
         }
         SQLiteDatabase db = dbHelper.getWritableDatabase();
         return db.delete(DatabaseHelper.TABLE_VEHICLES,

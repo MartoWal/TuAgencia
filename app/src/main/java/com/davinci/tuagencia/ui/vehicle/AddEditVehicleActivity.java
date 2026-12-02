@@ -20,6 +20,8 @@ import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions;
 import com.davinci.tuagencia.R;
 import com.davinci.tuagencia.data.AgencyDAO;
+import com.davinci.tuagencia.data.SupabaseConfig;
+import com.davinci.tuagencia.data.SupabaseVehicleService;
 import com.davinci.tuagencia.data.VehicleDAO;
 import com.davinci.tuagencia.model.Agency;
 import com.davinci.tuagencia.model.Vehicle;
@@ -193,18 +195,40 @@ public class AddEditVehicleActivity extends AppCompatActivity {
     }
 
     private void processSelectedImage(Uri uri) {
-        tvPhotoBadge.setText(R.string.loading);
+        tvPhotoBadge.setText("Subiendo foto a la nube...");
+        btnSaveVehicle.setEnabled(false);
         AppExecutors.getInstance().diskIO().execute(() -> {
-            String savedPath = ImageStorageHelper.saveImageToInternalStorage(AddEditVehicleActivity.this, uri);
-            AppExecutors.getInstance().mainThread().post(() -> {
-                if (savedPath != null && !savedPath.isEmpty()) {
-                    currentPhotoPath = savedPath;
-                    displayVehiclePhoto(savedPath);
-                    tvPhotoBadge.setText(R.string.label_photo_loaded);
-                    tvPhotoBadge.setBackgroundResource(R.drawable.bg_badge_new);
-                } else {
+            String savedLocalPath = ImageStorageHelper.saveImageToInternalStorage(AddEditVehicleActivity.this, uri);
+            if (savedLocalPath == null || savedLocalPath.isEmpty()) {
+                AppExecutors.getInstance().mainThread().post(() -> {
+                    btnSaveVehicle.setEnabled(true);
                     Toast.makeText(AddEditVehicleActivity.this, "No se pudo procesar la imagen seleccionada", Toast.LENGTH_SHORT).show();
                     tvPhotoBadge.setText(R.string.label_photo_required);
+                });
+                return;
+            }
+
+            // Vista previa inmediata mientras se sube a Supabase Storage
+            AppExecutors.getInstance().mainThread().post(() -> displayVehiclePhoto(savedLocalPath));
+
+            String cloudUrl = SupabaseVehicleService.uploadVehiclePhoto(new File(savedLocalPath));
+            final boolean uploadedToCloud = (cloudUrl != null && !cloudUrl.isEmpty());
+            final String finalPhotoPath = uploadedToCloud ? cloudUrl : savedLocalPath;
+
+            if (uploadedToCloud) {
+                // Liberar archivo temporal local ya que la foto quedó persistida en la nube
+                ImageStorageHelper.deleteImage(savedLocalPath);
+            }
+
+            AppExecutors.getInstance().mainThread().post(() -> {
+                btnSaveVehicle.setEnabled(true);
+                currentPhotoPath = finalPhotoPath;
+                displayVehiclePhoto(finalPhotoPath);
+                tvPhotoBadge.setText(uploadedToCloud ? "Foto guardada en la nube" : getString(R.string.label_photo_loaded));
+                tvPhotoBadge.setBackgroundResource(R.drawable.bg_badge_new);
+                if (!uploadedToCloud) {
+                    Toast.makeText(AddEditVehicleActivity.this,
+                            "Sin conexión: foto guardada solo localmente", Toast.LENGTH_SHORT).show();
                 }
             });
         });
@@ -214,9 +238,12 @@ public class AddEditVehicleActivity extends AppCompatActivity {
         ivVehiclePhotoPreview.setVisibility(View.VISIBLE);
         layoutPhotoPlaceholder.setVisibility(View.GONE);
 
+        Object source = SupabaseConfig.isCloudUrl(path) ? path : new File(path);
         Glide.with(this)
-                .load(new File(path))
+                .load(source)
                 .centerCrop()
+                .placeholder(R.drawable.ic_car)
+                .error(R.drawable.ic_car)
                 .transition(DrawableTransitionOptions.withCrossFade())
                 .into(ivVehiclePhotoPreview);
     }

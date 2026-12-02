@@ -416,6 +416,7 @@ public class DetailAgencyActivity extends AppCompatActivity {
 
     private void loadAgencyStockPreview(int agencyId) {
         AppExecutors.getInstance().diskIO().execute(() -> {
+            vehicleDAO.syncAgencyVehiclesFromCloud(agencyId);
             List<Vehicle> stock = vehicleDAO.getByAgencyId(agencyId);
             AppExecutors.getInstance().mainThread().post(() -> {
                 int totalCount = stock.size();
