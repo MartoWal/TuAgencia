@@ -207,7 +207,7 @@ public class RegisterActivity extends AppCompatActivity {
                 Agency newAgency = new Agency(
                         agencyName, legalName, cuit, address, city, province,
                         phone, email, web, coords[0], coords[1],
-                        brands, fleetType, 5.0f, currentDate, (int) newUserId
+                        brands, fleetType, 0.0f, currentDate, (int) newUserId
                 );
                 long newAgencyId = agencyDAO.insert(newAgency);
                 if (newAgencyId <= 0) {

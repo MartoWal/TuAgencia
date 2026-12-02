@@ -335,4 +335,21 @@
     <string name="appointment_vehicle_selected_header">Vehículo Seleccionado para la Visita</string>
     <string name="appointment_reason_auto_format">Visita y prueba de manejo: %1$s (%2$d)</string>
     <string name="label_appointment_reason_locked">Motivo automático fijado para esta visita</string>
+
+    <!-- Módulo de Calificaciones de Clientes -->
+    <string name="rating_unrated">Sin calificaciones</string>
+    <string name="rating_unrated_short">S/C</string>
+    <string name="rating_section_title">Tu Calificación</string>
+    <string name="rating_eligible_prompt">Asististe a un turno confirmado en esta concesionaria. ¡Calificá tu experiencia!</string>
+    <string name="rating_already_rated_prompt">Tu calificación actual: %1$.0f / 5 estrellas. Podés modificarla cuando quieras.</string>
+    <string name="rating_not_eligible_msg">Podrás calificar esta concesionaria una vez que hayas asistido a un turno confirmado con fecha y hora pasadas.</string>
+    <string name="btn_submit_rating">Enviar Calificación</string>
+    <string name="btn_update_rating">Actualizar Calificación</string>
+    <string name="btn_rate_agency">Calificar</string>
+    <string name="btn_edit_rating_format">Editar ★ %1$.0f</string>
+    <string name="dialog_rate_agency_title">Calificar a %1$s</string>
+    <string name="dialog_rate_agency_msg">Seleccioná de 1 a 5 estrellas según tu experiencia en el turno:</string>
+    <string name="rating_error_min_stars">Por favor seleccioná al menos 1 estrella</string>
+    <string name="rating_saved_toast">¡Gracias por calificar a la concesionaria!</string>
+    <string name="rating_updated_toast">Tu calificación fue actualizada con éxito</string>
 </resources>

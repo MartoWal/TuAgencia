@@ -495,6 +495,91 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- Card Apartado: Calificación del Cliente -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardRateAgency"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="20dp"
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/surface"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="1dp"
+                app:strokeColor="@color/stroke"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:contentDescription="@string/rating_section_title"
+                            android:src="@drawable/ic_star"
+                            app:tint="@color/star_gold" />
+
+                        <TextView
+                            style="@style/TuAgencia.SectionHeader"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:text="@string/rating_section_title" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvRateAgencyStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp" />
+
+                    <LinearLayout
+                        android:id="@+id/layoutRateAgencyControls"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <RatingBar
+                            android:id="@+id/ratingBarClientInput"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:isIndicator="false"
+                            android:numStars="5"
+                            android:progressTint="@color/star_gold"
+                            android:rating="0"
+                            android:secondaryProgressTint="@color/stroke"
+                            android:stepSize="1.0" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnSubmitClientRating"
+                            style="@style/TuAgencia.Button.Primary"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:layout_marginTop="10dp"
+                            android:text="@string/btn_submit_rating"
+                            android:textSize="14sp"
+                            app:icon="@drawable/ic_star"
+                            app:iconGravity="textStart"
+                            app:iconSize="18dp"
+                            app:iconTint="@color/text_on_primary" />
+                    </LinearLayout>
+
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
             <!-- Botones de Acción (Editar y Eliminar) -->
             <LinearLayout
                 android:layout_width="match_parent"

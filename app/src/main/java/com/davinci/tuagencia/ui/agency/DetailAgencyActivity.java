@@ -19,8 +19,11 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.davinci.tuagencia.R;
 import com.davinci.tuagencia.data.AgencyDAO;
+import com.davinci.tuagencia.data.AgencyRatingDAO;
+import com.davinci.tuagencia.data.AppointmentDAO;
 import com.davinci.tuagencia.data.VehicleDAO;
 import com.davinci.tuagencia.model.Agency;
+import com.davinci.tuagencia.model.AgencyRating;
 import com.davinci.tuagencia.model.Vehicle;
 import com.davinci.tuagencia.ui.appointment.AppointmentsActivity;
 import com.davinci.tuagencia.ui.appointment.RequestAppointmentActivity;
@@ -57,11 +60,20 @@ public class DetailAgencyActivity extends AppCompatActivity {
     private MaterialButton btnDetailViewFullStock;
     private VehicleAdapter stockPreviewAdapter;
 
+    // Sección Calificación del Cliente
+    private View cardRateAgency, layoutRateAgencyControls;
+    private TextView tvRateAgencyStatus;
+    private RatingBar ratingBarClientInput;
+    private MaterialButton btnSubmitClientRating;
+
     private AgencyDAO agencyDAO;
     private VehicleDAO vehicleDAO;
+    private AppointmentDAO appointmentDAO;
+    private AgencyRatingDAO agencyRatingDAO;
     private SessionManager sessionManager;
     private int agencyId = -1;
     private Agency currentAgency = null;
+    private AgencyRating currentClientRating = null;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -70,6 +82,8 @@ public class DetailAgencyActivity extends AppCompatActivity {
 
         agencyDAO = new AgencyDAO(this);
         vehicleDAO = new VehicleDAO(this);
+        appointmentDAO = new AppointmentDAO(this);
+        agencyRatingDAO = new AgencyRatingDAO(this);
         sessionManager = new SessionManager(this);
         agencyId = getIntent().getIntExtra(EXTRA_AGENCY_ID, -1);
 
@@ -115,6 +129,13 @@ public class DetailAgencyActivity extends AppCompatActivity {
         tvDetailStockEmpty = findViewById(R.id.tvDetailStockEmpty);
         rvDetailStockPreview = findViewById(R.id.rvDetailStockPreview);
         btnDetailViewFullStock = findViewById(R.id.btnDetailViewFullStock);
+
+        // Sección Calificación del Cliente
+        cardRateAgency = findViewById(R.id.cardRateAgency);
+        layoutRateAgencyControls = findViewById(R.id.layoutRateAgencyControls);
+        tvRateAgencyStatus = findViewById(R.id.tvRateAgencyStatus);
+        ratingBarClientInput = findViewById(R.id.ratingBarClientInput);
+        btnSubmitClientRating = findViewById(R.id.btnSubmitClientRating);
 
         stockPreviewAdapter = new VehicleAdapter(this, new VehicleAdapter.OnVehicleActionListener() {
             @Override
@@ -238,6 +259,9 @@ public class DetailAgencyActivity extends AppCompatActivity {
                 startActivity(intent);
             }
         });
+
+        // Botón Enviar / Actualizar Calificación del Cliente
+        btnSubmitClientRating.setOnClickListener(v -> submitClientRating());
     }
 
     private void loadAgencyDetails() {
@@ -257,8 +281,18 @@ public class DetailAgencyActivity extends AppCompatActivity {
     private void displayAgencyDetails(Agency a) {
         tvName.setText(a.getNombre());
         tvFleetType.setText(a.getTipoVehiculos());
-        ratingBar.setRating(a.getCalificacion());
-        tvRatingText.setText(String.format(Locale.getDefault(), "%.1f / 5.0", a.getCalificacion()));
+        if (a.getCalificacion() <= 0f) {
+            ratingBar.setRating(0f);
+            tvRatingText.setText(getString(R.string.rating_unrated));
+        } else {
+            ratingBar.setRating(a.getCalificacion());
+            if (a.getCantidadCalificaciones() > 0) {
+                tvRatingText.setText(String.format(Locale.getDefault(), "%.1f / 5.0 (%d)",
+                        a.getCalificacion(), a.getCantidadCalificaciones()));
+            } else {
+                tvRatingText.setText(String.format(Locale.getDefault(), "%.1f / 5.0", a.getCalificacion()));
+            }
+        }
 
         // Configuración de estilo del Badge
         String tipo = a.getTipoVehiculos();
@@ -309,6 +343,75 @@ public class DetailAgencyActivity extends AppCompatActivity {
 
         // Cargar vista previa del Stock de Vehículos de la Concesionaria
         loadAgencyStockPreview(a.getId());
+
+        // Cargar sección de calificación para clientes particulares
+        loadClientRatingSection(a.getId());
+    }
+
+    private void loadClientRatingSection(int targetAgencyId) {
+        if (!sessionManager.isParticular()) {
+            cardRateAgency.setVisibility(View.GONE);
+            return;
+        }
+
+        cardRateAgency.setVisibility(View.VISIBLE);
+        int clientUserId = sessionManager.getUserId();
+
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            boolean eligible = appointmentDAO.hasPastConfirmedAppointment(clientUserId, targetAgencyId);
+            AgencyRating existing = eligible ? agencyRatingDAO.getByAgencyAndClient(targetAgencyId, clientUserId) : null;
+
+            AppExecutors.getInstance().mainThread().post(() -> {
+                currentClientRating = existing;
+                if (eligible) {
+                    layoutRateAgencyControls.setVisibility(View.VISIBLE);
+                    if (existing != null) {
+                        ratingBarClientInput.setRating(existing.getRating());
+                        tvRateAgencyStatus.setText(getString(R.string.rating_already_rated_prompt, existing.getRating()));
+                        btnSubmitClientRating.setText(R.string.btn_update_rating);
+                    } else {
+                        ratingBarClientInput.setRating(0f);
+                        tvRateAgencyStatus.setText(R.string.rating_eligible_prompt);
+                        btnSubmitClientRating.setText(R.string.btn_submit_rating);
+                    }
+                } else {
+                    layoutRateAgencyControls.setVisibility(View.GONE);
+                    tvRateAgencyStatus.setText(R.string.rating_not_eligible_msg);
+                }
+            });
+        });
+    }
+
+    private void submitClientRating() {
+        if (currentAgency == null || !sessionManager.isParticular()) return;
+        float selectedStars = ratingBarClientInput.getRating();
+        if (selectedStars < 1.0f) {
+            Toast.makeText(this, getString(R.string.rating_error_min_stars), Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        final boolean wasUpdate = (currentClientRating != null);
+        final int targetAgencyId = currentAgency.getId();
+        final int clientUserId = sessionManager.getUserId();
+        btnSubmitClientRating.setEnabled(false);
+
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            // Revalidar elegibilidad antes de persistir
+            boolean eligible = appointmentDAO.hasPastConfirmedAppointment(clientUserId, targetAgencyId);
+            boolean saved = eligible && agencyRatingDAO.saveOrUpdateRating(targetAgencyId, clientUserId, selectedStars);
+
+            AppExecutors.getInstance().mainThread().post(() -> {
+                btnSubmitClientRating.setEnabled(true);
+                if (saved) {
+                    Toast.makeText(this,
+                            getString(wasUpdate ? R.string.rating_updated_toast : R.string.rating_saved_toast),
+                            Toast.LENGTH_SHORT).show();
+                    loadAgencyDetails();
+                } else {
+                    Toast.makeText(this, getString(R.string.error_occurred), Toast.LENGTH_SHORT).show();
+                }
+            });
+        });
     }
 
     private void loadAgencyStockPreview(int agencyId) {

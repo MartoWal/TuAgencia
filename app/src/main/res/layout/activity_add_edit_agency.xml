@@ -388,27 +388,35 @@
                         android:textColor="@color/text_primary"
                         android:textSize="13sp" />
 
-                    <!-- Calificación -->
-                    <TextView
-                        android:layout_width="wrap_content"
+                    <!-- Calificación (solo visible para Administrador) -->
+                    <LinearLayout
+                        android:id="@+id/layoutAgencyRatingInput"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="@string/label_rating"
-                        android:textColor="@color/text_primary"
-                        android:textSize="13sp" />
+                        android:orientation="vertical"
+                        android:visibility="gone">
 
-                    <RatingBar
-                        android:id="@+id/ratingBarAgency"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:isIndicator="false"
-                        android:numStars="5"
-                        android:progressTint="@color/star_gold"
-                        android:rating="5.0"
-                        android:secondaryProgressTint="@color/stroke"
-                        android:stepSize="0.5" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="16dp"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/label_rating"
+                            android:textColor="@color/text_primary"
+                            android:textSize="13sp" />
+
+                        <RatingBar
+                            android:id="@+id/ratingBarAgency"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:isIndicator="false"
+                            android:numStars="5"
+                            android:progressTint="@color/star_gold"
+                            android:rating="0.0"
+                            android:secondaryProgressTint="@color/stroke"
+                            android:stepSize="0.5" />
+                    </LinearLayout>
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

@@ -22,7 +22,8 @@ public class Agency implements Serializable {
     private double longitud;
     private String marcas;
     private String tipoVehiculos; // "0km", "Usados", "Ambos"
-    private float calificacion;   // 1.0 a 5.0
+    private float calificacion;   // 0.0 (sin calificaciones) o 1.0 a 5.0
+    private int cantidadCalificaciones;
     private String fechaCreacion;
 
     public Agency() {
@@ -215,6 +216,14 @@ public class Agency implements Serializable {
 
     public void setCalificacion(float calificacion) {
         this.calificacion = calificacion;
+    }
+
+    public int getCantidadCalificaciones() {
+        return cantidadCalificaciones;
+    }
+
+    public void setCantidadCalificaciones(int cantidadCalificaciones) {
+        this.cantidadCalificaciones = cantidadCalificaciones;
     }
 
     public String getFechaCreacion() {

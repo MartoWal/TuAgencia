@@ -193,14 +193,22 @@ public class CompareAgenciesActivity extends AppCompatActivity {
         tvLoc1.setText(String.format("%s\n%s, %s", selectedAgency1.getDireccion(), selectedAgency1.getCiudad(), selectedAgency1.getProvincia()));
         tvBrands1.setText(selectedAgency1.getMarcas());
         tvFleet1.setText(selectedAgency1.getTipoVehiculos());
-        tvRating1.setText(String.format(Locale.getDefault(), "★ %.1f / 5.0", selectedAgency1.getCalificacion()));
+        if (selectedAgency1.getCalificacion() <= 0f) {
+            tvRating1.setText(R.string.rating_unrated);
+        } else {
+            tvRating1.setText(String.format(Locale.getDefault(), "★ %.1f / 5.0", selectedAgency1.getCalificacion()));
+        }
 
         // Columna 2
         tvName2.setText(selectedAgency2.getNombre());
         tvLoc2.setText(String.format("%s\n%s, %s", selectedAgency2.getDireccion(), selectedAgency2.getCiudad(), selectedAgency2.getProvincia()));
         tvBrands2.setText(selectedAgency2.getMarcas());
         tvFleet2.setText(selectedAgency2.getTipoVehiculos());
-        tvRating2.setText(String.format(Locale.getDefault(), "★ %.1f / 5.0", selectedAgency2.getCalificacion()));
+        if (selectedAgency2.getCalificacion() <= 0f) {
+            tvRating2.setText(R.string.rating_unrated);
+        } else {
+            tvRating2.setText(String.format(Locale.getDefault(), "★ %.1f / 5.0", selectedAgency2.getCalificacion()));
+        }
     }
 
     @Override

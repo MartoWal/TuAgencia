@@ -53,6 +53,7 @@ public class AddEditAgencyActivity extends AppCompatActivity {
     private RadioButton rbFleetBoth, rbFleetNew, rbFleetUsed;
     private MaterialButton btnSelectBrands, btnSave;
     private TextView tvBrandsSummary;
+    private View layoutAgencyRatingInput;
     private RatingBar ratingBar;
     private ProgressBar pbLoading;
 
@@ -112,9 +113,15 @@ public class AddEditAgencyActivity extends AppCompatActivity {
         rbFleetUsed = findViewById(R.id.rbFleetUsed);
         btnSelectBrands = findViewById(R.id.btnSelectBrands);
         tvBrandsSummary = findViewById(R.id.tvSelectedBrandsSummary);
+        layoutAgencyRatingInput = findViewById(R.id.layoutAgencyRatingInput);
         ratingBar = findViewById(R.id.ratingBarAgency);
         btnSave = findViewById(R.id.btnSaveAgency);
         pbLoading = findViewById(R.id.pbAddEditLoading);
+
+        // Solo el rol ADMIN puede editar manualmente la calificación de una agencia
+        if (layoutAgencyRatingInput != null) {
+            layoutAgencyRatingInput.setVisibility(sessionManager.isAdmin() ? View.VISIBLE : View.GONE);
+        }
     }
 
     private void setupToolbar() {
@@ -241,7 +248,8 @@ public class AddEditAgencyActivity extends AppCompatActivity {
         String phone = etPhone.getText() != null ? etPhone.getText().toString().trim() : "";
         String email = etEmail.getText() != null ? etEmail.getText().toString().trim() : "";
         String web = etWeb.getText() != null ? etWeb.getText().toString().trim() : "";
-        float rating = ratingBar.getRating();
+        final boolean isAdmin = sessionManager.isAdmin();
+        final float adminRating = isAdmin ? ratingBar.getRating() : 0.0f;
 
         // Validaciones de entrada obligatorias
         if (ValidationUtils.isEmpty(name)) {
@@ -307,7 +315,9 @@ public class AddEditAgencyActivity extends AppCompatActivity {
                 editingAgency.setLongitud(lng);
                 editingAgency.setMarcas(brands);
                 editingAgency.setTipoVehiculos(finalFleetType);
-                editingAgency.setCalificacion(rating);
+                if (isAdmin) {
+                    editingAgency.setCalificacion(adminRating);
+                }
 
                 int rowsAffected = agencyDAO.update(editingAgency);
                 success = (rowsAffected > 0);
@@ -315,7 +325,7 @@ public class AddEditAgencyActivity extends AppCompatActivity {
                 // Insertar nuevo registro (CREATE)
                 String currentDate = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(new Date());
                 Agency newAgency = new Agency(name, legalName, cuit, address, city, province,
-                        phone, email, web, lat, lng, brands, finalFleetType, rating, currentDate,
+                        phone, email, web, lat, lng, brands, finalFleetType, adminRating, currentDate,
                         sessionManager.getUserId());
 
                 long newId = agencyDAO.insert(newAgency);

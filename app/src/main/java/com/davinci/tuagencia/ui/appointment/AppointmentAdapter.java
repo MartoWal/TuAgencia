@@ -11,11 +11,14 @@ import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.davinci.tuagencia.R;
+import com.davinci.tuagencia.data.AppointmentDAO;
 import com.davinci.tuagencia.model.Appointment;
 import com.google.android.material.button.MaterialButton;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Adaptador de RecyclerView para mostrar turnos y visitas programadas (Clases 03 y 08).
@@ -29,6 +32,7 @@ public class AppointmentAdapter extends RecyclerView.Adapter<AppointmentAdapter.
         void onCancel(Appointment appointment);
         void onCall(Appointment appointment);
         void onViewMap(Appointment appointment);
+        void onRateAgency(Appointment appointment);
         void onItemClick(Appointment appointment);
     }
 
@@ -36,12 +40,18 @@ public class AppointmentAdapter extends RecyclerView.Adapter<AppointmentAdapter.
     private final List<Appointment> list;
     private final boolean isAgencyView;
     private final OnAppointmentActionListener listener;
+    private Map<Integer, Float> userRatingsByAgency = new HashMap<>();
 
     public AppointmentAdapter(Context context, List<Appointment> list, boolean isAgencyView, OnAppointmentActionListener listener) {
         this.context = context;
         this.list = list != null ? list : new ArrayList<>();
         this.isAgencyView = isAgencyView;
         this.listener = listener;
+    }
+
+    public void setUserRatingsByAgency(Map<Integer, Float> ratingsMap) {
+        this.userRatingsByAgency = ratingsMap != null ? new HashMap<>(ratingsMap) : new HashMap<>();
+        notifyDataSetChanged();
     }
 
     public void updateList(List<Appointment> newList) {
@@ -176,8 +186,24 @@ public class AppointmentAdapter extends RecyclerView.Adapter<AppointmentAdapter.
             if (listener != null) listener.onConfirm(app);
         });
 
-        // Botón Cancelar (disponible si no está cancelado aún)
-        holder.btnCancel.setVisibility(!isCancelled ? View.VISIBLE : View.GONE);
+        // Botón Calificar Concesionaria (solo para Clientes en turnos confirmados con fecha y hora pasadas)
+        boolean isPastConfirmed = AppointmentDAO.isPastConfirmedAppointment(app);
+        boolean canRate = !isAgencyView && isPastConfirmed;
+        holder.btnRate.setVisibility(canRate ? View.VISIBLE : View.GONE);
+        if (canRate) {
+            Float existingRating = userRatingsByAgency.get(app.getAgencyId());
+            if (existingRating != null && existingRating >= 1.0f) {
+                holder.btnRate.setText(context.getString(R.string.btn_edit_rating_format, existingRating));
+            } else {
+                holder.btnRate.setText(R.string.btn_rate_agency);
+            }
+            holder.btnRate.setOnClickListener(v -> {
+                if (listener != null) listener.onRateAgency(app);
+            });
+        }
+
+        // Botón Cancelar (disponible si no está cancelado y aún no pasó siendo confirmado)
+        holder.btnCancel.setVisibility((!isCancelled && !isPastConfirmed) ? View.VISIBLE : View.GONE);
         holder.btnCancel.setOnClickListener(v -> {
             if (listener != null) listener.onCancel(app);
         });
@@ -204,7 +230,7 @@ public class AppointmentAdapter extends RecyclerView.Adapter<AppointmentAdapter.
         TextView tvPhone, tvEmail, tvNotes;
         View layoutCancelReason;
         TextView tvCancelReason;
-        MaterialButton btnViewMap, btnCall, btnCancel, btnConfirm;
+        MaterialButton btnViewMap, btnCall, btnCancel, btnRate, btnConfirm;
 
         ViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -222,6 +248,7 @@ public class AppointmentAdapter extends RecyclerView.Adapter<AppointmentAdapter.
             btnViewMap = itemView.findViewById(R.id.btnAppItemViewMap);
             btnCall = itemView.findViewById(R.id.btnAppItemCall);
             btnCancel = itemView.findViewById(R.id.btnAppItemCancel);
+            btnRate = itemView.findViewById(R.id.btnAppItemRate);
             btnConfirm = itemView.findViewById(R.id.btnAppItemConfirm);
         }
     }

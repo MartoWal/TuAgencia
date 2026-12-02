@@ -19,7 +19,7 @@ import java.util.Locale;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "tu_agencia.db";
-    private static final int DATABASE_VERSION = 7;
+    private static final int DATABASE_VERSION = 8;
 
     // Tabla Usuarios
     public static final String TABLE_USERS = "usuarios";
@@ -89,6 +89,14 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public static final String COL_VEH_CREATED_AT = "created_at";
     public static final String COL_VEH_UPDATED_AT = "updated_at";
 
+    // Tabla Calificaciones de Clientes hacia Concesionarias
+    public static final String TABLE_RATINGS = "calificaciones";
+    public static final String COL_RATING_ID = "id";
+    public static final String COL_RATING_AGENCY_ID = "agency_id";
+    public static final String COL_RATING_CLIENT_USER_ID = "client_user_id";
+    public static final String COL_RATING_VALUE = "rating";
+    public static final String COL_RATING_UPDATED_AT = "fecha_actualizacion";
+
     private static DatabaseHelper instance;
 
     public static synchronized DatabaseHelper getInstance(Context context) {
@@ -132,7 +140,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 + COL_AGENCY_LONGITUD + " REAL NOT NULL, "
                 + COL_AGENCY_MARCAS + " TEXT NOT NULL, "
                 + COL_AGENCY_TIPO + " TEXT NOT NULL, "
-                + COL_AGENCY_CALIFICACION + " REAL DEFAULT 5.0, "
+                + COL_AGENCY_CALIFICACION + " REAL DEFAULT 0.0, "
                 + COL_AGENCY_FECHA + " TEXT NOT NULL);";
         db.execSQL(createAgenciesTable);
 
@@ -141,6 +149,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
         // Creación de tabla vehículos y stock comercial
         createVehiclesTable(db);
+
+        // Creación de tabla calificaciones de clientes
+        createRatingsTable(db);
 
         // Inserción de Datos Semilla Iniciales
         insertInitialSeedData(db);
@@ -153,6 +164,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         createAppointmentsTable(db);
         ensureAppointmentsTableColumns(db);
         createVehiclesTable(db);
+        createRatingsTable(db);
         ensureAgencyDemoAccountLinked(db);
     }
 
@@ -228,6 +240,21 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         }
     }
 
+    public void createRatingsTable(SQLiteDatabase db) {
+        try {
+            String sql = "CREATE TABLE IF NOT EXISTS " + TABLE_RATINGS + " ("
+                    + COL_RATING_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, "
+                    + COL_RATING_AGENCY_ID + " INTEGER NOT NULL, "
+                    + COL_RATING_CLIENT_USER_ID + " INTEGER NOT NULL, "
+                    + COL_RATING_VALUE + " REAL NOT NULL, "
+                    + COL_RATING_UPDATED_AT + " TEXT NOT NULL, "
+                    + "UNIQUE(" + COL_RATING_AGENCY_ID + ", " + COL_RATING_CLIENT_USER_ID + "));";
+            db.execSQL(sql);
+        } catch (Exception e) {
+            android.util.Log.e("DatabaseHelper", "Error en createRatingsTable: " + e.getMessage());
+        }
+    }
+
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         if (oldVersion < 2) {
@@ -254,6 +281,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             createVehiclesTable(db);
             String currentDate = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(new Date());
             seedDemoVehicles(db, currentDate);
+        }
+        if (oldVersion < 8) {
+            createRatingsTable(db);
+            String currentDate = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(new Date());
+            seedDemoRatingsAndPastAppointments(db, currentDate);
         }
     }
 
@@ -304,6 +336,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
         // 5. Vehículos Demo Iniciales (Stock Comercial)
         seedDemoVehicles(db, currentDate);
+
+        // 6. Turnos Pasados Confirmados y Calificaciones Demo de Clientes
+        seedDemoRatingsAndPastAppointments(db, currentDate);
     }
 
     private void seedDemoAppointments(SQLiteDatabase db, String currentDate) {
@@ -581,5 +616,150 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         } catch (Exception e) {
             android.util.Log.e("DatabaseHelper", "Error en ensureAgencyDemoAccountLinked: " + e.getMessage());
         }
+    }
+
+    /**
+     * Inserta turnos pasados confirmados y calificaciones de clientes demo
+     * para las concesionarias precargadas y sincroniza sus promedios.
+     */
+    private void seedDemoRatingsAndPastAppointments(SQLiteDatabase db, String currentDate) {
+        try {
+            createRatingsTable(db);
+            createAppointmentsTable(db);
+
+            Cursor checkCursor = db.rawQuery("SELECT COUNT(*) FROM " + TABLE_RATINGS, null);
+            boolean alreadySeeded = false;
+            if (checkCursor != null) {
+                if (checkCursor.moveToFirst() && checkCursor.getInt(0) > 0) {
+                    alreadySeeded = true;
+                }
+                checkCursor.close();
+            }
+            if (alreadySeeded) {
+                return;
+            }
+
+            long particularId = insertUserIfMissing(db, "Cliente Particular", "particular@tuagencia.com",
+                    "particular123", "11-5555-1234", User.ROLE_PARTICULAR, currentDate);
+            long mariaId = insertUserIfMissing(db, "María Gómez", "maria.cliente@tuagencia.com",
+                    "cliente123", "11-4444-2201", User.ROLE_PARTICULAR, currentDate);
+            long lucasId = insertUserIfMissing(db, "Lucas Fernández", "lucas.cliente@tuagencia.com",
+                    "cliente123", "11-4444-2202", User.ROLE_PARTICULAR, currentDate);
+
+            // Turno pasado confirmado para el usuario particular demo en Toyota Kansai
+            // (sin calificar aún para que pueda probar la funcionalidad inmediatamente)
+            int kansaiId = findAgencyIdByNameLike(db, "%Kansai%");
+            if (kansaiId > 0 && particularId > 0) {
+                insertPastConfirmedAppointmentIfMissing(db, kansaiId, "Toyota Kansai", (int) particularId,
+                        "Cliente Particular", "11-5555-1234", "particular@tuagencia.com",
+                        "Test drive y asesoramiento 0km", "2026-11-15", "10:30",
+                        "Visita realizada en salón oficial.", currentDate);
+            }
+
+            // Calificaciones demo emitidas por clientes con turnos pasados confirmados
+            seedAgencyDemoRatings(db, "%Kansai%", "Toyota Kansai", (int) mariaId, "María Gómez", "maria.cliente@tuagencia.com",
+                    (int) lucasId, "Lucas Fernández", "lucas.cliente@tuagencia.com", 5.0f, 5.0f, currentDate);
+            seedAgencyDemoRatings(db, "%Dietrich%", "Dietrich Ford & VW", (int) mariaId, "María Gómez", "maria.cliente@tuagencia.com",
+                    (int) lucasId, "Lucas Fernández", "lucas.cliente@tuagencia.com", 5.0f, 4.0f, currentDate);
+            seedAgencyDemoRatings(db, "%Pesado Castro%", "Pesado Castro Motors", (int) mariaId, "María Gómez", "maria.cliente@tuagencia.com",
+                    (int) lucasId, "Lucas Fernández", "lucas.cliente@tuagencia.com", 5.0f, 4.0f, currentDate);
+            seedAgencyDemoRatings(db, "%Maipú%", "Mundo Maipú Automotores", (int) mariaId, "María Gómez", "maria.cliente@tuagencia.com",
+                    (int) lucasId, "Lucas Fernández", "lucas.cliente@tuagencia.com", 5.0f, 5.0f, currentDate);
+            seedAgencyDemoRatings(db, "%Yacopini%", "Yacopini Motors", (int) mariaId, "María Gómez", "maria.cliente@tuagencia.com",
+                    (int) lucasId, "Lucas Fernández", "lucas.cliente@tuagencia.com", 4.0f, 5.0f, currentDate);
+            seedAgencyDemoRatings(db, "%Fadua%", "Fadua Concesionario Oficial", (int) mariaId, "María Gómez", "maria.cliente@tuagencia.com",
+                    (int) lucasId, "Lucas Fernández", "lucas.cliente@tuagencia.com", 4.0f, 4.0f, currentDate);
+        } catch (Exception e) {
+            android.util.Log.e("DatabaseHelper", "Error en seedDemoRatingsAndPastAppointments: " + e.getMessage());
+        }
+    }
+
+    private int findAgencyIdByNameLike(SQLiteDatabase db, String pattern) {
+        int id = -1;
+        Cursor cursor = db.rawQuery("SELECT " + COL_AGENCY_ID + " FROM " + TABLE_AGENCIES
+                + " WHERE " + COL_AGENCY_NOMBRE + " LIKE ? LIMIT 1", new String[]{pattern});
+        if (cursor != null) {
+            if (cursor.moveToFirst()) {
+                id = cursor.getInt(0);
+            }
+            cursor.close();
+        }
+        return id;
+    }
+
+    private void insertPastConfirmedAppointmentIfMissing(SQLiteDatabase db, int agencyId, String agencyName,
+                                                         int clientUserId, String clientName, String clientPhone,
+                                                         String clientEmail, String motivo, String fecha,
+                                                         String hora, String comentarios, String currentDate) {
+        Cursor c = db.rawQuery("SELECT COUNT(*) FROM " + TABLE_APPOINTMENTS
+                + " WHERE " + COL_APP_AGENCY_ID + " = ? AND " + COL_APP_CLIENT_USER_ID + " = ? AND "
+                + COL_APP_FECHA + " = ? AND " + COL_APP_ESTADO + " = 'CONFIRMADO'",
+                new String[]{String.valueOf(agencyId), String.valueOf(clientUserId), fecha});
+        boolean exists = false;
+        if (c != null) {
+            if (c.moveToFirst() && c.getInt(0) > 0) {
+                exists = true;
+            }
+            c.close();
+        }
+        if (exists) return;
+
+        ContentValues app = new ContentValues();
+        app.put(COL_APP_AGENCY_ID, agencyId);
+        app.put(COL_APP_AGENCY_NOMBRE, agencyName);
+        app.put(COL_APP_CLIENT_USER_ID, clientUserId);
+        app.put(COL_APP_CLIENT_NOMBRE, clientName);
+        app.put(COL_APP_CLIENT_TELEFONO, clientPhone);
+        app.put(COL_APP_CLIENT_EMAIL, clientEmail);
+        app.put(COL_APP_MOTIVO, motivo);
+        app.put(COL_APP_FECHA, fecha);
+        app.put(COL_APP_HORA, hora);
+        app.put(COL_APP_COMENTARIOS, comentarios);
+        app.put(COL_APP_ESTADO, "CONFIRMADO");
+        app.put(COL_APP_FECHA_CREACION, currentDate);
+        db.insert(TABLE_APPOINTMENTS, null, app);
+    }
+
+    private void seedAgencyDemoRatings(SQLiteDatabase db, String namePattern, String agencyName,
+                                       int client1Id, String client1Name, String client1Email,
+                                       int client2Id, String client2Name, String client2Email,
+                                       float rating1, float rating2, String currentDate) {
+        int agencyId = findAgencyIdByNameLike(db, namePattern);
+        if (agencyId <= 0) return;
+
+        if (client1Id > 0) {
+            insertPastConfirmedAppointmentIfMissing(db, agencyId, agencyName, client1Id, client1Name,
+                    "11-4444-2201", client1Email, "Visita comercial", "2026-10-12", "11:00",
+                    "Atención en concesionaria.", currentDate);
+            insertRatingSeed(db, agencyId, client1Id, rating1, currentDate);
+        }
+        if (client2Id > 0) {
+            insertPastConfirmedAppointmentIfMissing(db, agencyId, agencyName, client2Id, client2Name,
+                    "11-4444-2202", client2Email, "Consulta de financiación", "2026-10-20", "16:00",
+                    "Asesoramiento recibido.", currentDate);
+            insertRatingSeed(db, agencyId, client2Id, rating2, currentDate);
+        }
+
+        // Recalcular promedio en tabla concesionarias
+        Cursor avgCursor = db.rawQuery("SELECT AVG(" + COL_RATING_VALUE + ") FROM " + TABLE_RATINGS
+                + " WHERE " + COL_RATING_AGENCY_ID + " = ?", new String[]{String.valueOf(agencyId)});
+        if (avgCursor != null) {
+            if (avgCursor.moveToFirst() && !avgCursor.isNull(0)) {
+                float rounded = Math.round(avgCursor.getFloat(0) * 10.0f) / 10.0f;
+                ContentValues cv = new ContentValues();
+                cv.put(COL_AGENCY_CALIFICACION, rounded);
+                db.update(TABLE_AGENCIES, cv, COL_AGENCY_ID + " = ?", new String[]{String.valueOf(agencyId)});
+            }
+            avgCursor.close();
+        }
+    }
+
+    private void insertRatingSeed(SQLiteDatabase db, int agencyId, int clientUserId, float rating, String currentDate) {
+        ContentValues rv = new ContentValues();
+        rv.put(COL_RATING_AGENCY_ID, agencyId);
+        rv.put(COL_RATING_CLIENT_USER_ID, clientUserId);
+        rv.put(COL_RATING_VALUE, rating);
+        rv.put(COL_RATING_UPDATED_AT, currentDate);
+        db.insertWithOnConflict(TABLE_RATINGS, null, rv, SQLiteDatabase.CONFLICT_IGNORE);
     }
 }

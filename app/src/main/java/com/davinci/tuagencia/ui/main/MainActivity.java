@@ -420,7 +420,11 @@ public class MainActivity extends AppCompatActivity {
 
             tvDashAgencyName.setText(ownAgency.getNombre());
             tvDashFleetBadge.setText(ownAgency.getTipoVehiculos());
-            tvDashRating.setText(String.format(Locale.US, "%.1f", ownAgency.getCalificacion()));
+            if (ownAgency.getCalificacion() <= 0f) {
+                tvDashRating.setText(R.string.rating_unrated_short);
+            } else {
+                tvDashRating.setText(String.format(Locale.US, "%.1f", ownAgency.getCalificacion()));
+            }
 
             // Métricas de Stock de Vehículos
             tvDashKpiTotalStock.setText(String.valueOf(totalStock));

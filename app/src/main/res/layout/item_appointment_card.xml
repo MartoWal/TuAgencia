@@ -248,6 +248,26 @@
                 android:textColor="@color/error"
                 android:textSize="12sp" />
 
+            <!-- Botón Calificar Concesionaria (Solo Clientes con turno confirmado y pasado) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAppItemRate"
+                style="@style/TuAgencia.Button.Primary"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginStart="6dp"
+                android:fontFamily="sans-serif-medium"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="@string/btn_rate_agency"
+                android:textAllCaps="false"
+                android:textSize="12sp"
+                android:visibility="gone"
+                app:icon="@drawable/ic_star"
+                app:iconSize="14dp"
+                app:iconTint="@color/star_gold" />
+
             <!-- Botón Confirmar Turno (Solo Concesionarias) -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnAppItemConfirm"

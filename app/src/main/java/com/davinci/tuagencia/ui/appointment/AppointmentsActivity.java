@@ -3,12 +3,14 @@ package com.davinci.tuagencia.ui.appointment;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.RatingBar;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -23,6 +25,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.davinci.tuagencia.R;
 import com.davinci.tuagencia.data.AgencyDAO;
+import com.davinci.tuagencia.data.AgencyRatingDAO;
 import com.davinci.tuagencia.data.AppointmentDAO;
 import com.davinci.tuagencia.model.Agency;
 import com.davinci.tuagencia.model.Appointment;
@@ -38,8 +41,10 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Pantalla de Gestión de Turnos y Visitas Programadas (Clases 03, 08 y 09).
@@ -59,10 +64,12 @@ public class AppointmentsActivity extends AppCompatActivity implements Appointme
 
     private AppointmentDAO appointmentDAO;
     private AgencyDAO agencyDAO;
+    private AgencyRatingDAO agencyRatingDAO;
     private SessionManager sessionManager;
     private AppointmentAdapter adapter;
 
     private List<Appointment> fullList = new ArrayList<>();
+    private Map<Integer, Float> userRatingsByAgency = new HashMap<>();
     private String currentStatusFilter = "ALL";
     private boolean isSortDescending = true; // Por defecto más recientes primero
     private boolean isAgencyView = false;
@@ -75,6 +82,7 @@ public class AppointmentsActivity extends AppCompatActivity implements Appointme
 
         appointmentDAO = new AppointmentDAO(this);
         agencyDAO = new AgencyDAO(this);
+        agencyRatingDAO = new AgencyRatingDAO(this);
         sessionManager = new SessionManager(this);
 
         isAgencyView = sessionManager.isAgency() || sessionManager.isAdmin();
@@ -175,6 +183,7 @@ public class AppointmentsActivity extends AppCompatActivity implements Appointme
 
         AppExecutors.getInstance().diskIO().execute(() -> {
             List<Appointment> loaded = new ArrayList<>();
+            Map<Integer, Float> ratingsMap = new HashMap<>();
             try {
                 if (sessionManager.isAdmin()) {
                     loaded = appointmentDAO.getAll();
@@ -189,16 +198,22 @@ public class AppointmentsActivity extends AppCompatActivity implements Appointme
                     }
                 } else {
                     loaded = appointmentDAO.getByClientUserId(userId);
+                    ratingsMap = agencyRatingDAO.getUserRatingsMap(userId);
                 }
             } catch (Exception e) {
                 android.util.Log.e("AppointmentsActivity", "Error en loadAppointments", e);
             }
 
             final List<Appointment> finalList = loaded != null ? loaded : new ArrayList<>();
+            final Map<Integer, Float> finalRatingsMap = ratingsMap;
             AppExecutors.getInstance().mainThread().post(() -> {
                 pbLoading.setVisibility(View.GONE);
                 if (getSupportActionBar() != null && sessionManager.isAgency() && !agencyName.isEmpty()) {
                     getSupportActionBar().setTitle("Turnos: " + agencyName);
+                }
+                userRatingsByAgency = finalRatingsMap;
+                if (adapter != null) {
+                    adapter.setUserRatingsByAgency(userRatingsByAgency);
                 }
                 fullList = finalList;
                 applyFilter();
@@ -401,6 +416,78 @@ public class AppointmentsActivity extends AppCompatActivity implements Appointme
                 appointment.getAgencyLatitud(),
                 appointment.getAgencyLongitud()
         );
+    }
+
+    @Override
+    public void onRateAgency(Appointment appointment) {
+        if (appointment == null || isAgencyView) return;
+        if (!AppointmentDAO.isPastConfirmedAppointment(appointment)) {
+            Toast.makeText(this, getString(R.string.rating_not_eligible_msg), Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        final int targetAgencyId = appointment.getAgencyId();
+        final int clientUserId = sessionManager.getUserId();
+        final Float existingRating = userRatingsByAgency.get(targetAgencyId);
+        final boolean isUpdate = existingRating != null && existingRating >= 1.0f;
+
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setGravity(Gravity.CENTER_HORIZONTAL);
+        int padH = (int) (24 * getResources().getDisplayMetrics().density);
+        int padV = (int) (16 * getResources().getDisplayMetrics().density);
+        container.setPadding(padH, padV, padH, padV);
+
+        TextView tvMsg = new TextView(this);
+        tvMsg.setText(R.string.dialog_rate_agency_msg);
+        tvMsg.setTextSize(14);
+        tvMsg.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+        tvMsg.setGravity(Gravity.CENTER_HORIZONTAL);
+        container.addView(tvMsg);
+
+        RatingBar ratingBar = new RatingBar(this);
+        ratingBar.setNumStars(5);
+        ratingBar.setStepSize(1.0f);
+        ratingBar.setIsIndicator(false);
+        ratingBar.setRating(isUpdate ? existingRating : 0f);
+        ratingBar.setProgressTintList(ContextCompat.getColorStateList(this, R.color.star_gold));
+        LinearLayout.LayoutParams rbParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rbParams.topMargin = (int) (14 * getResources().getDisplayMetrics().density);
+        ratingBar.setLayoutParams(rbParams);
+        container.addView(ratingBar);
+
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(getString(R.string.dialog_rate_agency_title, appointment.getAgencyNombre()))
+                .setView(container)
+                .setPositiveButton(isUpdate ? R.string.btn_update_rating : R.string.btn_submit_rating, null)
+                .setNegativeButton(R.string.btn_cancel, null)
+                .create();
+
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            float stars = ratingBar.getRating();
+            if (stars < 1.0f) {
+                Toast.makeText(this, getString(R.string.rating_error_min_stars), Toast.LENGTH_SHORT).show();
+                return;
+            }
+            dialog.dismiss();
+            AppExecutors.getInstance().diskIO().execute(() -> {
+                boolean eligible = appointmentDAO.hasPastConfirmedAppointment(clientUserId, targetAgencyId);
+                boolean saved = eligible && agencyRatingDAO.saveOrUpdateRating(targetAgencyId, clientUserId, stars);
+                AppExecutors.getInstance().mainThread().post(() -> {
+                    if (saved) {
+                        Toast.makeText(this,
+                                getString(isUpdate ? R.string.rating_updated_toast : R.string.rating_saved_toast),
+                                Toast.LENGTH_SHORT).show();
+                        loadAppointments();
+                    } else {
+                        Toast.makeText(this, getString(R.string.error_occurred), Toast.LENGTH_SHORT).show();
+                    }
+                });
+            });
+        }));
+
+        dialog.show();
     }
 
     @Override

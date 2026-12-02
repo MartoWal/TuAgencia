@@ -59,7 +59,11 @@ public class AgencyAdapter extends RecyclerView.Adapter<AgencyAdapter.AgencyView
         holder.tvAgencyName.setText(agency.getNombre());
         holder.tvLocation.setText(String.format("%s, %s", agency.getCiudad(), agency.getProvincia()));
         holder.tvBrands.setText(context.getString(R.string.selected_brands_prefix, agency.getMarcas()));
-        holder.tvRating.setText(String.format(Locale.getDefault(), "%.1f", agency.getCalificacion()));
+        if (agency.getCalificacion() <= 0f) {
+            holder.tvRating.setText(R.string.rating_unrated_short);
+        } else {
+            holder.tvRating.setText(String.format(Locale.getDefault(), "%.1f", agency.getCalificacion()));
+        }
 
         // Configuración visual del Badge de Flota (0km / Usados / Ambos)
         String tipo = agency.getTipoVehiculos();

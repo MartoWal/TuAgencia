@@ -8,8 +8,11 @@ import android.util.Log;
 
 import com.davinci.tuagencia.model.Appointment;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Data Access Object (DAO) para la gestión de Turnos y Visitas Programadas (Clase 09).
@@ -392,6 +395,78 @@ public class AppointmentDAO {
         } catch (Exception e) {
             Log.e(TAG, "Error delete appointment: " + appointmentId, e);
             return 0;
+        }
+    }
+
+    /**
+     * Verifica si un turno tiene estado CONFIRMADO y su fecha y hora exactas ya pasaron.
+     */
+    public static boolean isPastConfirmedAppointment(Appointment app) {
+        if (app == null) return false;
+        if (!Appointment.STATUS_CONFIRMADO.equalsIgnoreCase(app.getEstado())) {
+            return false;
+        }
+        String fecha = app.getFecha() != null ? app.getFecha().trim() : "";
+        if (fecha.isEmpty()) return false;
+
+        String hora = app.getHora() != null ? app.getHora().trim() : "";
+        if (hora.isEmpty()) {
+            hora = "00:00";
+        }
+
+        try {
+            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault());
+            sdf.setLenient(false);
+            Date appointmentDateTime = sdf.parse(fecha + " " + hora);
+            return appointmentDateTime != null && appointmentDateTime.before(new Date());
+        } catch (Exception e) {
+            Log.e(TAG, "Error parseando fecha/hora de turno: " + fecha + " " + hora, e);
+            return false;
+        }
+    }
+
+    /**
+     * Verifica si el cliente tuvo al menos un turno CONFIRMADO con fecha y hora pasadas
+     * en la concesionaria indicada.
+     */
+    public boolean hasPastConfirmedAppointment(int clientUserId, int agencyId) {
+        if (clientUserId <= 0 || agencyId <= 0) return false;
+        try {
+            SQLiteDatabase db = dbHelper.getReadableDatabase();
+            dbHelper.createAppointmentsTable(db);
+
+            String query = "SELECT " + DatabaseHelper.COL_APP_FECHA + ", "
+                    + DatabaseHelper.COL_APP_HORA + ", "
+                    + DatabaseHelper.COL_APP_ESTADO
+                    + " FROM " + DatabaseHelper.TABLE_APPOINTMENTS
+                    + " WHERE " + DatabaseHelper.COL_APP_CLIENT_USER_ID + " = ? AND "
+                    + DatabaseHelper.COL_APP_AGENCY_ID + " = ? AND "
+                    + DatabaseHelper.COL_APP_ESTADO + " = ?";
+
+            Cursor cursor = db.rawQuery(query, new String[]{
+                    String.valueOf(clientUserId),
+                    String.valueOf(agencyId),
+                    Appointment.STATUS_CONFIRMADO
+            });
+
+            boolean eligible = false;
+            if (cursor != null) {
+                while (cursor.moveToNext()) {
+                    Appointment tmp = new Appointment();
+                    tmp.setFecha(cursor.getString(0));
+                    tmp.setHora(cursor.getString(1));
+                    tmp.setEstado(cursor.getString(2));
+                    if (isPastConfirmedAppointment(tmp)) {
+                        eligible = true;
+                        break;
+                    }
+                }
+                cursor.close();
+            }
+            return eligible;
+        } catch (Exception e) {
+            Log.e(TAG, "Error en hasPastConfirmedAppointment", e);
+            return false;
         }
     }
 

@@ -78,10 +78,11 @@ public class AgencyDAO {
     }
 
     /**
-     * Elimina una concesionaria por su ID (DELETE) y todos sus vehículos asociados.
+     * Elimina una concesionaria por su ID (DELETE) y todos sus vehículos y calificaciones asociados.
      */
     public int delete(int agencyId) {
         new VehicleDAO(context).deleteByAgencyId(agencyId);
+        new AgencyRatingDAO(context).deleteByAgencyId(agencyId);
         SQLiteDatabase db = dbHelper.getWritableDatabase();
         return db.delete(DatabaseHelper.TABLE_AGENCIES,
                 DatabaseHelper.COL_AGENCY_ID + " = ?",
@@ -89,12 +90,13 @@ public class AgencyDAO {
     }
 
     /**
-     * Elimina la concesionaria asociada a una cuenta de usuario (DELETE) y sus vehículos.
+     * Elimina la concesionaria asociada a una cuenta de usuario (DELETE), sus vehículos y calificaciones.
      */
     public int deleteByUserId(int userId) {
         Agency a = getByUserId(userId);
         if (a != null) {
             new VehicleDAO(context).deleteByAgencyId(a.getId());
+            new AgencyRatingDAO(context).deleteByAgencyId(a.getId());
         }
         SQLiteDatabase db = dbHelper.getWritableDatabase();
         return db.delete(DatabaseHelper.TABLE_AGENCIES,
@@ -102,13 +104,20 @@ public class AgencyDAO {
                 new String[]{String.valueOf(userId)});
     }
 
+    private String getAgencySelectProjection() {
+        return "SELECT a.*, (SELECT COUNT(*) FROM " + DatabaseHelper.TABLE_RATINGS
+                + " r WHERE r." + DatabaseHelper.COL_RATING_AGENCY_ID + " = a." + DatabaseHelper.COL_AGENCY_ID
+                + ") AS rating_count FROM " + DatabaseHelper.TABLE_AGENCIES + " a ";
+    }
+
     /**
      * Obtiene una concesionaria por su ID (READ).
      */
     public Agency getById(int id) {
         SQLiteDatabase db = dbHelper.getReadableDatabase();
+        dbHelper.createRatingsTable(db);
         Agency agency = null;
-        String query = "SELECT * FROM " + DatabaseHelper.TABLE_AGENCIES + " WHERE "
+        String query = getAgencySelectProjection() + "WHERE a."
                 + DatabaseHelper.COL_AGENCY_ID + " = ? LIMIT 1";
 
         Cursor cursor = db.rawQuery(query, new String[]{String.valueOf(id)});
@@ -126,8 +135,9 @@ public class AgencyDAO {
      */
     public Agency getByUserId(int userId) {
         SQLiteDatabase db = dbHelper.getReadableDatabase();
+        dbHelper.createRatingsTable(db);
         Agency agency = null;
-        String query = "SELECT * FROM " + DatabaseHelper.TABLE_AGENCIES + " WHERE "
+        String query = getAgencySelectProjection() + "WHERE a."
                 + DatabaseHelper.COL_AGENCY_USER_ID + " = ? LIMIT 1";
 
         Cursor cursor = db.rawQuery(query, new String[]{String.valueOf(userId)});
@@ -176,7 +186,8 @@ public class AgencyDAO {
     public List<Agency> getAll() {
         List<Agency> list = new ArrayList<>();
         SQLiteDatabase db = dbHelper.getReadableDatabase();
-        String query = "SELECT * FROM " + DatabaseHelper.TABLE_AGENCIES + " ORDER BY "
+        dbHelper.createRatingsTable(db);
+        String query = getAgencySelectProjection() + "ORDER BY a."
                 + DatabaseHelper.COL_AGENCY_NOMBRE + " ASC";
 
         Cursor cursor = db.rawQuery(query, null);
@@ -202,17 +213,18 @@ public class AgencyDAO {
     public List<Agency> filter(String searchTerm, String provincia, String marca, int excludeUserId) {
         List<Agency> list = new ArrayList<>();
         SQLiteDatabase db = dbHelper.getReadableDatabase();
+        dbHelper.createRatingsTable(db);
 
-        StringBuilder sql = new StringBuilder("SELECT * FROM " + DatabaseHelper.TABLE_AGENCIES + " WHERE 1=1");
+        StringBuilder sql = new StringBuilder(getAgencySelectProjection() + "WHERE 1=1");
         List<String> args = new ArrayList<>();
 
         if (excludeUserId > 0) {
-            sql.append(" AND ").append(DatabaseHelper.COL_AGENCY_USER_ID).append(" != ?");
+            sql.append(" AND a.").append(DatabaseHelper.COL_AGENCY_USER_ID).append(" != ?");
             args.add(String.valueOf(excludeUserId));
         }
 
         if (searchTerm != null && !searchTerm.trim().isEmpty()) {
-            sql.append(" AND (").append(DatabaseHelper.COL_AGENCY_NOMBRE).append(" LIKE ? OR ")
+            sql.append(" AND (a.").append(DatabaseHelper.COL_AGENCY_NOMBRE).append(" LIKE ? OR a.")
                     .append(DatabaseHelper.COL_AGENCY_CIUDAD).append(" LIKE ?)");
             String pattern = "%" + searchTerm.trim() + "%";
             args.add(pattern);
@@ -220,16 +232,16 @@ public class AgencyDAO {
         }
 
         if (provincia != null && !provincia.isEmpty() && !provincia.startsWith("Todas")) {
-            sql.append(" AND ").append(DatabaseHelper.COL_AGENCY_PROVINCIA).append(" = ?");
+            sql.append(" AND a.").append(DatabaseHelper.COL_AGENCY_PROVINCIA).append(" = ?");
             args.add(provincia.trim());
         }
 
         if (marca != null && !marca.isEmpty() && !marca.startsWith("Todas")) {
-            sql.append(" AND ").append(DatabaseHelper.COL_AGENCY_MARCAS).append(" LIKE ?");
+            sql.append(" AND a.").append(DatabaseHelper.COL_AGENCY_MARCAS).append(" LIKE ?");
             args.add("%" + marca.trim() + "%");
         }
 
-        sql.append(" ORDER BY ").append(DatabaseHelper.COL_AGENCY_NOMBRE).append(" ASC");
+        sql.append(" ORDER BY a.").append(DatabaseHelper.COL_AGENCY_NOMBRE).append(" ASC");
 
         Cursor cursor = db.rawQuery(sql.toString(), args.toArray(new String[0]));
         if (cursor != null) {
@@ -261,7 +273,14 @@ public class AgencyDAO {
         float calificacion = cursor.getFloat(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_AGENCY_CALIFICACION));
         String fecha = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COL_AGENCY_FECHA));
 
-        return new Agency(id, nombre, razonSocial, cuit, direccion, ciudad, provincia,
+        Agency agency = new Agency(id, nombre, razonSocial, cuit, direccion, ciudad, provincia,
                 telefono, email, web, latitud, longitud, marcas, tipo, calificacion, fecha, userId);
+
+        int ratingCountIdx = cursor.getColumnIndex("rating_count");
+        if (ratingCountIdx >= 0 && !cursor.isNull(ratingCountIdx)) {
+            agency.setCantidadCalificaciones(cursor.getInt(ratingCountIdx));
+        }
+
+        return agency;
     }
 }
