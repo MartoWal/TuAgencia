@@ -37,11 +37,21 @@
             </intent-filter>
         </activity>
 
-        <!-- Módulo de Autenticación -->
+        <!-- Módulo de Autenticación (incluye Deep Link para Google OAuth via Supabase) -->
         <activity
             android:name=".ui.auth.LoginActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="com.davinci.tuagencia"
+                    android:host="login-callback" />
+            </intent-filter>
+        </activity>
 
         <activity
             android:name=".ui.auth.RegisterActivity"

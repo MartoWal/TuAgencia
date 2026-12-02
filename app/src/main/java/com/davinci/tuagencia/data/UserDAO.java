@@ -74,6 +74,26 @@ public class UserDAO {
     }
 
     /**
+     * Obtiene un usuario por su correo electrónico (READ), útil para vincular cuentas de Google OAuth.
+     */
+    public User getByEmail(String email) {
+        if (email == null || email.trim().isEmpty()) return null;
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        User user = null;
+        String query = "SELECT * FROM " + DatabaseHelper.TABLE_USERS + " WHERE "
+                + DatabaseHelper.COL_USER_EMAIL + " = ? LIMIT 1";
+
+        Cursor cursor = db.rawQuery(query, new String[]{email.trim().toLowerCase()});
+        if (cursor != null) {
+            if (cursor.moveToFirst()) {
+                user = mapCursorToUser(cursor);
+            }
+            cursor.close();
+        }
+        return user;
+    }
+
+    /**
      * Valida si un email ya existe en la base de datos para evitar ingresos repetidos (Consigna TP).
      */
     public boolean isEmailTaken(String email) {

@@ -14,7 +14,18 @@ public final class SupabaseConfig {
     public static final String STORAGE_OBJECT_ENDPOINT = SUPABASE_URL + "/storage/v1/object/" + STORAGE_BUCKET;
     public static final String STORAGE_PUBLIC_BASE_URL = SUPABASE_URL + "/storage/v1/object/public/" + STORAGE_BUCKET + "/";
 
+    public static final String OAUTH_REDIRECT_URI = "com.davinci.tuagencia://login-callback";
+    public static final String AUTH_AUTHORIZE_ENDPOINT = SUPABASE_URL + "/auth/v1/authorize";
+    public static final String AUTH_USER_ENDPOINT = SUPABASE_URL + "/auth/v1/user";
+
     private SupabaseConfig() {
+    }
+
+    public static String getGoogleOAuthUrl() {
+        return AUTH_AUTHORIZE_ENDPOINT
+                + "?provider=google"
+                + "&redirect_to=" + android.net.Uri.encode(OAUTH_REDIRECT_URI)
+                + "&prompt=select_account";
     }
 
     public static boolean isConfigured() {

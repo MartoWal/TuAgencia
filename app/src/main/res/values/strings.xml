@@ -352,4 +352,14 @@
     <string name="rating_error_min_stars">Por favor seleccioná al menos 1 estrella</string>
     <string name="rating_saved_toast">¡Gracias por calificar a la concesionaria!</string>
     <string name="rating_updated_toast">Tu calificación fue actualizada con éxito</string>
+
+    <!-- Autenticación con Google (Supabase OAuth) -->
+    <string name="login_or_continue_with">o continuá con</string>
+    <string name="btn_continue_with_google">Continuar con Google</string>
+    <string name="google_login_error">No se pudo completar el inicio de sesión con Google</string>
+    <string name="google_login_welcome">¡Bienvenido, %1$s!</string>
+    <string name="google_role_dialog_title">¡Hola, %1$s!</string>
+    <string name="google_role_dialog_msg">Es tu primer ingreso con Google (%1$s). Elegí cómo querés usar Tu Agencia:</string>
+    <string name="google_role_option_client">Cliente Particular (Buscar agencias, vehículos y turnos)</string>
+    <string name="google_role_option_agency">Concesionaria / Agencia (Gestionar mi agencia y stock)</string>
 </resources>
