@@ -107,6 +107,40 @@ public class SupabaseVehicleService {
     }
 
     /**
+     * Descarga todos los vehículos de todas las concesionarias desde Supabase en una sola llamada.
+     * Ideal para hidratar portadas y contadores de stock en el Scrollytelling del catálogo.
+     */
+    public static List<Vehicle> fetchAllVehicles() {
+        if (!SupabaseConfig.isConfigured()) return null;
+        HttpURLConnection conn = null;
+        try {
+            URL url = new URL(SupabaseConfig.REST_VEHICLES_ENDPOINT + "?order=id.desc");
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("GET");
+            conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
+            conn.setReadTimeout(READ_TIMEOUT_MS);
+            conn.setRequestProperty("apikey", SupabaseConfig.SUPABASE_PUBLISHABLE_KEY);
+            conn.setRequestProperty("Accept", "application/json");
+
+            int code = conn.getResponseCode();
+            if (code >= 200 && code < 300) {
+                String body = readResponseBody(conn.getInputStream());
+                JSONArray array = new JSONArray(body);
+                List<Vehicle> list = new ArrayList<>();
+                for (int i = 0; i < array.length(); i++) {
+                    list.add(jsonToVehicle(array.getJSONObject(i)));
+                }
+                return list;
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Excepción en fetchAllVehicles", e);
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+        return null;
+    }
+
+    /**
      * Descarga todos los vehículos de una concesionaria desde Supabase.
      * Retorna null si ocurrió un error de red (para distinguir de una lista vacía válida).
      */

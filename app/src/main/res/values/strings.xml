@@ -362,4 +362,11 @@
     <string name="google_role_dialog_msg">Es tu primer ingreso con Google (%1$s). Elegí cómo querés usar Tu Agencia:</string>
     <string name="google_role_option_client">Cliente Particular (Buscar agencias, vehículos y turnos)</string>
     <string name="google_role_option_agency">Concesionaria / Agencia (Gestionar mi agencia y stock)</string>
+
+    <!-- Catálogo Scrollytelling de Agencias -->
+    <string name="scrolly_btn_explore">Explorar Agencia</string>
+    <string name="scrolly_stock_count_single">1 vehículo en stock</string>
+    <string name="scrolly_stock_count_plural">%1$d vehículos en stock</string>
+    <string name="scrolly_verified_dealer">Concesionaria oficial verificada</string>
+    <string name="scrolly_counter_format">%1$02d / %2$02d · DESLIZÁ PARA EXPLORAR</string>
 </resources>

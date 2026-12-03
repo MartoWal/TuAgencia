@@ -27,6 +27,33 @@ public class VehicleDAO {
     }
 
     /**
+     * Sincroniza en una sola petición todos los vehículos presentes en Supabase
+     * hacia la caché local SQLite (agrupados por agencia), para mostrar portadas
+     * y contadores actualizados en el catálogo Scrollytelling.
+     */
+    public boolean syncAllVehiclesFromCloud() {
+        if (!SupabaseConfig.isConfigured()) return false;
+        List<Vehicle> allRemote = SupabaseVehicleService.fetchAllVehicles();
+        if (allRemote == null || allRemote.isEmpty()) return false;
+
+        java.util.Map<Integer, List<Vehicle>> byAgency = new java.util.HashMap<>();
+        for (Vehicle v : allRemote) {
+            if (v.getAgencyId() <= 0) continue;
+            List<Vehicle> bucket = byAgency.get(v.getAgencyId());
+            if (bucket == null) {
+                bucket = new ArrayList<>();
+                byAgency.put(v.getAgencyId(), bucket);
+            }
+            bucket.add(v);
+        }
+
+        for (java.util.Map.Entry<Integer, List<Vehicle>> entry : byAgency.entrySet()) {
+            replaceLocalAgencyVehicles(entry.getKey(), entry.getValue());
+        }
+        return true;
+    }
+
+    /**
      * Sincroniza el stock de una concesionaria con Supabase.
      * - Si la nube tiene vehículos para la agencia, actualiza la caché local SQLite.
      * - Si la nube está vacía para la agencia pero hay vehículos demo locales, los sube una vez.

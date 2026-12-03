@@ -19,7 +19,7 @@ import java.util.Locale;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "tu_agencia.db";
-    private static final int DATABASE_VERSION = 8;
+    private static final int DATABASE_VERSION = 10;
 
     // Tabla Usuarios
     public static final String TABLE_USERS = "usuarios";
@@ -287,6 +287,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             String currentDate = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(new Date());
             seedDemoRatingsAndPastAppointments(db, currentDate);
         }
+        if (oldVersion < 10) {
+            String currentDate = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(new Date());
+            ensureStarVehiclesForAllAgencies(db, currentDate);
+        }
     }
 
     private void insertInitialSeedData(SQLiteDatabase db) {
@@ -336,6 +340,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
         // 5. Vehículos Demo Iniciales (Stock Comercial)
         seedDemoVehicles(db, currentDate);
+        ensureStarVehiclesForAllAgencies(db, currentDate);
 
         // 6. Turnos Pasados Confirmados y Calificaciones Demo de Clientes
         seedDemoRatingsAndPastAppointments(db, currentDate);
@@ -613,9 +618,150 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
             // 3. Garantizar que existan vehículos cargados en stock
             seedDemoVehicles(db, currentDate);
+            ensureStarVehiclesForAllAgencies(db, currentDate);
         } catch (Exception e) {
             android.util.Log.e("DatabaseHelper", "Error en ensureAgencyDemoAccountLinked: " + e.getMessage());
         }
+    }
+
+    /**
+     * Garantiza que las 5 concesionarias complementarias (Dietrich, Pesado Castro,
+     * Mundo Maipú, Yacopini y Fadua) cuenten con 2 vehículos destacados con fotos
+     * alojadas en Supabase Storage, sin alterar lo cargado en Toyota Kansai.
+     */
+    private void ensureStarVehiclesForAllAgencies(SQLiteDatabase db, String currentDate) {
+        try {
+            String baseUrl = SupabaseConfig.STORAGE_PUBLIC_BASE_URL;
+
+            // 0. Toyota Kansai (3 unidades con fotos en Supabase Storage)
+            int kansaiId = findAgencyIdByNameLike(db, "%Kansai%");
+            if (kansaiId > 0) {
+                upsertDemoVehiclePhotoOrInsert(db, kansaiId, "Toyota", "Yaris", "1.5 XLS Pack CVT", 2023,
+                        19200, "USD", 29000, "USADO", "AUTOMATICA", "NAFTA", "Rojo Metalizado",
+                        baseUrl + "toyota_yaris_xls.jpg",
+                        "Excelente estado general, auxilio sin rodar. Climatizador digital, techo solar corredizo y conectividad Apple CarPlay / Android Auto.",
+                        "DISPONIBLE", currentDate);
+                upsertDemoVehiclePhotoOrInsert(db, kansaiId, "Toyota", "Hilux", "2.8 SRX 4x4 AT", 2024,
+                        44500, "USD", 18000, "USADO", "AUTOMATICA", "DIESEL", "Gris Plata",
+                        baseUrl + "toyota_hilux_srx.jpg",
+                        "Única mano, uso particular. Service oficial en Kansai. Tapizados de cuero, audio JBL, cámara 360° y paquete Toyota Safety Sense.",
+                        "DISPONIBLE", currentDate);
+                upsertDemoVehiclePhotoOrInsert(db, kansaiId, "Toyota", "Corolla Cross", "2.0 SEG Hybrid CVT", 2025,
+                        32900, "USD", 0, "0KM", "AUTOMATICA", "HIBRIDO", "Blanco Perlado",
+                        baseUrl + "toyota_corolla_cross.jpg",
+                        "Unidad 0km entrega inmediata en salón oficial Kansai. Garantía de fábrica 5 años o 150.000 km. Tomamos usados al mejor valor.",
+                        "DISPONIBLE", currentDate);
+            }
+
+            // 1. Dietrich Ford & VW (Usado + Estrella 0km)
+            int dietrichId = findAgencyIdByNameLike(db, "%Dietrich%");
+            if (dietrichId > 0) {
+                upsertDemoVehiclePhotoOrInsert(db, dietrichId, "Ford", "Ranger", "3.2 Limited 4x4 AT", 2022,
+                        42500000, "ARS", 42000, "USADO", "AUTOMATICA", "DIESEL", "Azul Belice",
+                        baseUrl + "ford_ranger_limited.jpg",
+                        "Tope de gama con control de crucero adaptativo, mantenimiento de carril, tapizados de cuero y barra San Antonio. Listo para transferir.",
+                        "DISPONIBLE", currentDate);
+                upsertDemoVehiclePhotoOrInsert(db, dietrichId, "Volkswagen", "Amarok", "V6 3.0 Extreme 4Motion", 2025,
+                        52900, "USD", 0, "0KM", "AUTOMATICA", "DIESEL", "Negro Profundo",
+                        baseUrl + "vw_amarok_v6.jpg",
+                        "Potencia pura 258 CV con función Overboost. Llantas de 20 pulgadas, butacas ErgoComfort y tracción integral permanente 4Motion.",
+                        "DISPONIBLE", currentDate);
+            }
+
+            // 2. Pesado Castro Motors (Solo vehículos 0km: 2 unidades 0km Chevrolet)
+            int pesadoId = findAgencyIdByNameLike(db, "%Pesado Castro%");
+            if (pesadoId > 0) {
+                upsertDemoVehiclePhotoOrInsert(db, pesadoId, "Chevrolet", "Onix", "RS 1.0 Turbo", 2025,
+                        28900000, "ARS", 0, "0KM", "MANUAL", "NAFTA", "Rojo Carmín",
+                        baseUrl + "chevrolet_onix_rs.jpg",
+                        "Edición deportiva RS con motor turbo 116 CV, Wi-Fi nativo 4G, 6 airbags y paquete estético Black Bowtie. Entrega inmediata 0km.",
+                        "DISPONIBLE", currentDate);
+                upsertDemoVehiclePhotoOrInsert(db, pesadoId, "Chevrolet", "Tracker", "Premier 1.2 Turbo AT", 2025,
+                        31500, "USD", 0, "0KM", "AUTOMATICA", "NAFTA", "Blanco Perla",
+                        baseUrl + "chevrolet_tracker_premier.jpg",
+                        "SUV 0km tope de gama con techo panorámico, alerta de punto ciego, estacionamiento semiautomático y pantalla MyLink con proyección inalámbrica.",
+                        "DISPONIBLE", currentDate);
+            }
+
+            // 3. Mundo Maipú Automotores (Usado + Estrella 0km Audi)
+            int maipuId = findAgencyIdByNameLike(db, "%Maipú%");
+            if (maipuId > 0) {
+                upsertDemoVehiclePhotoOrInsert(db, maipuId, "Ford", "Territory", "Titanium 1.5T AT", 2023,
+                        33800, "USD", 24500, "USADO", "AUTOMATICA", "NAFTA", "Gris Plata",
+                        baseUrl + "ford_territory_titanium.jpg",
+                        "Usado seleccionado con garantía oficial Maipú. Techo panorámico corredizo, cámara 360°, butacas calefaccionadas y paquete Ford Co-Pilot360.",
+                        "DISPONIBLE", currentDate);
+                upsertDemoVehiclePhotoOrInsert(db, maipuId, "Audi", "Q5", "45 TFSI Quattro S-Line", 2025,
+                        78500, "USD", 0, "0KM", "AUTOMATICA", "HIBRIDO", "Gris Daytona",
+                        baseUrl + "audi_q5_sline.jpg",
+                        "SUV premium Mild-Hybrid 249 CV con tracción integral Quattro, paquete deportivo S-Line, faros Matrix LED y Audi Virtual Cockpit Plus.",
+                        "DISPONIBLE", currentDate);
+            }
+
+            // 4. Yacopini Motors (Usado + Estrella 0km Nissan)
+            int yacopiniId = findAgencyIdByNameLike(db, "%Yacopini%");
+            if (yacopiniId > 0) {
+                upsertDemoVehiclePhotoOrInsert(db, yacopiniId, "Chevrolet", "Cruze", "Premier 1.4T AT", 2022,
+                        24800000, "ARS", 36000, "USADO", "AUTOMATICA", "NAFTA", "Gris Satinado",
+                        baseUrl + "chevrolet_cruze_premier.jpg",
+                        "Sedán nacional impecable con servicios oficiales al día. Motor 1.4 Turbo 153 CV, frenado autónomo de emergencia y tapizados en cuero.",
+                        "DISPONIBLE", currentDate);
+                upsertDemoVehiclePhotoOrInsert(db, yacopiniId, "Nissan", "Frontier", "PRO-4X 4x4 AT", 2025,
+                        49800, "USD", 0, "0KM", "AUTOMATICA", "DIESEL", "Gris Volcánico",
+                        baseUrl + "nissan_frontier_pro4x.jpg",
+                        "Pick-up 0km preparada para todo terreno: motor Bi-Turbo 190 CV, bloqueo de diferencial trasero, suspensión multilink y visión periférica 360°.",
+                        "DISPONIBLE", currentDate);
+            }
+
+            // 5. Fadua Concesionario Oficial (Usado + Estrella 0km Jeep)
+            int faduaId = findAgencyIdByNameLike(db, "%Fadua%");
+            if (faduaId > 0) {
+                upsertDemoVehiclePhotoOrInsert(db, faduaId, "Fiat", "Cronos", "Precision 1.3 CVT", 2023,
+                        21500000, "ARS", 29000, "USADO", "AUTOMATICA", "NAFTA", "Blanco Alaska",
+                        baseUrl + "fiat_cronos_precision.jpg",
+                        "El sedán más elegido del país en versión tope de gama CVT. Tapizado de cuero, climatizador automático y cámara de retroceso.",
+                        "DISPONIBLE", currentDate);
+                upsertDemoVehiclePhotoOrInsert(db, faduaId, "Jeep", "Compass", "Limited 1.3T AT", 2025,
+                        44200, "USD", 0, "0KM", "AUTOMATICA", "NAFTA", "Negro Carbono",
+                        baseUrl + "jeep_compass_limited.jpg",
+                        "SUV 0km con motor T270 Turbo 175 CV, tablero digital de 10.25\", sistema multimedia Uconnect, asistencias ADAS y sonido premium Beats.",
+                        "DISPONIBLE", currentDate);
+            }
+        } catch (Exception e) {
+            android.util.Log.e("DatabaseHelper", "Error en ensureStarVehiclesForAllAgencies: " + e.getMessage());
+        }
+    }
+
+    private void upsertDemoVehiclePhotoOrInsert(SQLiteDatabase db, int agencyId, String brand, String model,
+                                                String version, int year, double price, String currency,
+                                                int mileage, String condition, String transmission,
+                                                String fuelType, String color, String imagePath,
+                                                String description, String status, String currentDate) {
+        Cursor c = db.rawQuery("SELECT " + COL_VEH_ID + ", " + COL_VEH_IMAGE_PATH + " FROM " + TABLE_VEHICLES
+                        + " WHERE " + COL_VEH_AGENCY_ID + " = ? AND " + COL_VEH_BRAND + " = ? AND " + COL_VEH_MODEL + " = ? LIMIT 1",
+                new String[]{String.valueOf(agencyId), brand, model});
+        boolean exists = false;
+        int existingId = -1;
+        String existingImg = "";
+        if (c != null) {
+            if (c.moveToFirst()) {
+                exists = true;
+                existingId = c.getInt(0);
+                existingImg = c.getString(1);
+            }
+            c.close();
+        }
+        if (exists) {
+            if (existingImg == null || existingImg.trim().isEmpty()) {
+                ContentValues cv = new ContentValues();
+                cv.put(COL_VEH_IMAGE_PATH, imagePath);
+                cv.put(COL_VEH_UPDATED_AT, currentDate);
+                db.update(TABLE_VEHICLES, cv, COL_VEH_ID + " = ?", new String[]{String.valueOf(existingId)});
+            }
+            return;
+        }
+        insertVehicleSeed(db, agencyId, brand, model, version, year, price, currency,
+                mileage, condition, transmission, fuelType, color, imagePath, description, status, currentDate);
     }
 
     /**

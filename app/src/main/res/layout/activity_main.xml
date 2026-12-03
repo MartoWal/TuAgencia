@@ -64,7 +64,7 @@
             </LinearLayout>
         </androidx.appcompat.widget.Toolbar>
 
-        <!-- Sección de Filtros y Búsqueda (Visible para Clientes y Admin, Oculta para Agencias) -->
+        <!-- Sección de Filtros y Búsqueda Colapsable Inteligente (Visible para Clientes y Admin) -->
         <LinearLayout
             android:id="@+id/layoutSearchAndFilters"
             android:layout_width="match_parent"
@@ -74,7 +74,8 @@
             android:paddingStart="16dp"
             android:paddingTop="6dp"
             android:paddingEnd="16dp"
-            android:paddingBottom="14dp">
+            android:paddingBottom="14dp"
+            app:layout_scrollFlags="scroll|enterAlways|snap">
 
             <!-- Buscador por texto -->
             <LinearLayout

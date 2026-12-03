@@ -3,162 +3,280 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/cardAgencyItem"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginStart="4dp"
-    android:layout_marginTop="6dp"
-    android:layout_marginEnd="4dp"
-    android:layout_marginBottom="6dp"
+    android:layout_height="465dp"
+    android:layout_marginStart="6dp"
+    android:layout_marginTop="10dp"
+    android:layout_marginEnd="6dp"
+    android:layout_marginBottom="10dp"
     android:clickable="true"
     android:focusable="true"
     android:stateListAnimator="@animator/card_elevation_press"
     app:cardBackgroundColor="@color/surface_card"
-    app:cardCornerRadius="14dp"
-    app:cardElevation="1.5dp"
+    app:cardCornerRadius="22dp"
+    app:cardElevation="8dp"
     app:rippleColor="@color/card_ripple"
-    app:strokeColor="@color/stroke_card"
+    app:strokeColor="@color/stroke_dark"
     app:strokeWidth="1dp">
 
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:padding="16dp">
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_scrolly_hero_fallback">
 
-        <!-- Nombre de la Concesionaria -->
+        <!-- Monograma Metálico de Marca de Agua (Visible cuando no hay foto de stock aún) -->
         <TextView
-            android:id="@+id/tvCardAgencyName"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="10dp"
-            android:fontFamily="sans-serif-medium"
-            android:textStyle="bold"
-            android:letterSpacing="0.01"
-            android:textColor="@color/text_primary"
-            android:textSize="17sp"
-            app:layout_constraintEnd_toStartOf="@+id/layoutCardRating"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
-
-        <!-- Calificación con Estrella -->
-        <LinearLayout
-            android:id="@+id/layoutCardRating"
+            android:id="@+id/tvCardWatermark"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_badge_used"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="8dp"
-            android:paddingTop="3dp"
-            android:paddingEnd="8dp"
-            android:paddingBottom="3dp"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent">
-
-            <ImageView
-                android:layout_width="13dp"
-                android:layout_height="13dp"
-                android:contentDescription="@string/label_rating"
-                android:src="@drawable/ic_star" />
-
-            <TextView
-                android:id="@+id/tvCardRating"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:fontFamily="sans-serif-medium"
-                android:textStyle="bold"
-                android:textColor="@color/text_primary"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <!-- Ubicación (Ciudad, Provincia) -->
-        <LinearLayout
-            android:id="@+id/layoutCardLocation"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/tvCardAgencyName">
-
-            <ImageView
-                android:layout_width="15dp"
-                android:layout_height="15dp"
-                android:contentDescription="@string/section_location"
-                android:src="@drawable/ic_location"
-                app:tint="@color/text_secondary" />
-
-            <TextView
-                android:id="@+id/tvCardLocation"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:fontFamily="sans-serif"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp" />
-        </LinearLayout>
-
-        <!-- Marcas Comercializadas -->
-        <TextView
-            android:id="@+id/tvCardBrands"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:fontFamily="sans-serif"
+            android:layout_gravity="center_horizontal|top"
+            android:layout_marginTop="58dp"
+            android:alpha="0.09"
+            android:fontFamily="sans-serif-black"
+            android:letterSpacing="0.08"
             android:textColor="@color/text_primary"
-            android:textSize="13sp"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/layoutCardLocation" />
+            android:textSize="118sp" />
 
-        <!-- Línea separadora sutil -->
+        <!-- Foto Hero del Stock (con escala extra para Parallax sin bordes vacíos) -->
+        <ImageView
+            android:id="@+id/ivCardHeroPhoto"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/app_name"
+            android:scaleType="centerCrop"
+            android:scaleX="1.18"
+            android:scaleY="1.18"
+            android:visibility="gone" />
+
+        <!-- Viñeta Superior para Contraste de Badges -->
         <View
-            android:id="@+id/viewCardDivider"
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_marginTop="12dp"
-            android:background="@color/divider"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/tvCardBrands" />
+            android:layout_width="match_parent"
+            android:layout_height="96dp"
+            android:layout_gravity="top"
+            android:background="@drawable/bg_scrolly_top_scrim" />
 
-        <!-- Badge Tipo de Flota (0km / Usados / Ambos) -->
-        <TextView
-            android:id="@+id/tvCardFleetType"
-            android:layout_width="wrap_content"
+        <!-- Scrim Cinematográfico Inferior para Tipografía Editorial -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="310dp"
+            android:layout_gravity="bottom"
+            android:background="@drawable/bg_scrolly_scrim" />
+
+        <!-- Barra Superior Flotante: Capítulo, Tipo de Flota y Calificación -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_badge_new"
-            android:fontFamily="sans-serif-medium"
-            android:textStyle="bold"
-            android:paddingStart="10dp"
-            android:paddingTop="4dp"
-            android:paddingEnd="10dp"
-            android:paddingBottom="4dp"
-            android:textColor="@color/badge_new_car_text"
-            android:textSize="11sp"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/viewCardDivider" />
+            android:layout_gravity="top"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="16dp">
 
-        <!-- Botón Ver en Google Maps -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnCardOpenMap"
-            style="@style/TuAgencia.Button.Outlined"
-            android:layout_width="wrap_content"
-            android:layout_height="36dp"
-            android:layout_marginTop="10dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:text="@string/btn_view_map"
-            android:textSize="12sp"
-            app:icon="@drawable/ic_location"
-            app:iconSize="14dp"
-            app:iconTint="@color/primary"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/viewCardDivider" />
+            <!-- Índice de Capítulo (01 / 06) -->
+            <TextView
+                android:id="@+id/tvCardStoryIndex"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_glass_pill"
+                android:fontFamily="sans-serif-medium"
+                android:letterSpacing="0.08"
+                android:paddingStart="10dp"
+                android:paddingTop="5dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="5dp"
+                android:textColor="@color/text_primary"
+                android:textSize="11sp"
+                android:textStyle="bold" />
 
-    </androidx.constraintlayout.widget.ConstraintLayout>
+            <!-- Badge de Flota (0km / Usados / Ambos) -->
+            <TextView
+                android:id="@+id/tvCardFleetType"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_badge_new"
+                android:fontFamily="sans-serif-medium"
+                android:paddingStart="10dp"
+                android:paddingTop="5dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="5dp"
+                android:textColor="@color/badge_new_car_text"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <!-- Calificación Glass Pill -->
+            <LinearLayout
+                android:id="@+id/layoutCardRating"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_glass_pill"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="10dp"
+                android:paddingTop="5dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="5dp">
+
+                <ImageView
+                    android:layout_width="13dp"
+                    android:layout_height="13dp"
+                    android:contentDescription="@string/label_rating"
+                    android:src="@drawable/ic_star" />
+
+                <TextView
+                    android:id="@+id/tvCardRating"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="5dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:textColor="@color/text_primary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Bloque Editorial Inferior (con Parallax propio) -->
+        <LinearLayout
+            android:id="@+id/layoutCardEditorialContent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:orientation="vertical"
+            android:paddingStart="20dp"
+            android:paddingTop="12dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="20dp">
+
+            <!-- Kicker de Ubicación (CIUDAD · PROVINCIA) -->
+            <LinearLayout
+                android:id="@+id/layoutCardLocation"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:contentDescription="@string/section_location"
+                    android:src="@drawable/ic_location"
+                    app:tint="@color/text_secondary" />
+
+                <TextView
+                    android:id="@+id/tvCardLocation"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.10"
+                    android:maxLines="1"
+                    android:textAllCaps="true"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <!-- Nombre de la Concesionaria (Tipografía Editorial Grande) -->
+            <TextView
+                android:id="@+id/tvCardAgencyName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:letterSpacing="-0.01"
+                android:maxLines="2"
+                android:textColor="@color/text_primary"
+                android:textSize="26sp"
+                android:textStyle="bold" />
+
+            <!-- Línea Metálica Desvanecida -->
+            <View
+                android:layout_width="84dp"
+                android:layout_height="1.5dp"
+                android:layout_marginTop="10dp"
+                android:layout_marginBottom="10dp"
+                android:background="@drawable/bg_copper_accent_line" />
+
+            <!-- Chips Individuales de Marcas Oficiales -->
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/layoutCardBrandChips"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
+            <!-- Indicador de Stock / Verificación -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:contentDescription="@string/detail_section_stock"
+                    android:src="@drawable/ic_car"
+                    app:tint="@color/text_primary" />
+
+                <TextView
+                    android:id="@+id/tvCardStockSummary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- Botones de Acción Showroom -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCardExplore"
+                    style="@style/TuAgencia.Button.Primary"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1.35"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:text="@string/scrolly_btn_explore"
+                    android:textSize="13sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCardOpenMap"
+                    style="@style/TuAgencia.Button.Outlined"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_weight="0.65"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:text="@string/btn_maps_short"
+                    android:textSize="12sp"
+                    app:icon="@drawable/ic_location"
+                    app:iconGravity="textStart"
+                    app:iconSize="15dp"
+                    app:iconTint="@color/text_primary" />
+            </LinearLayout>
+        </LinearLayout>
+
+    </FrameLayout>
 </com.google.android.material.card.MaterialCardView>

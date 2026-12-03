@@ -24,6 +24,8 @@ public class Agency implements Serializable {
     private String tipoVehiculos; // "0km", "Usados", "Ambos"
     private float calificacion;   // 0.0 (sin calificaciones) o 1.0 a 5.0
     private int cantidadCalificaciones;
+    private int cantidadVehiculos;
+    private String coverImageUrl;
     private String fechaCreacion;
 
     public Agency() {
@@ -224,6 +226,22 @@ public class Agency implements Serializable {
 
     public void setCantidadCalificaciones(int cantidadCalificaciones) {
         this.cantidadCalificaciones = cantidadCalificaciones;
+    }
+
+    public int getCantidadVehiculos() {
+        return cantidadVehiculos;
+    }
+
+    public void setCantidadVehiculos(int cantidadVehiculos) {
+        this.cantidadVehiculos = cantidadVehiculos;
+    }
+
+    public String getCoverImageUrl() {
+        return coverImageUrl;
+    }
+
+    public void setCoverImageUrl(String coverImageUrl) {
+        this.coverImageUrl = coverImageUrl;
     }
 
     public String getFechaCreacion() {

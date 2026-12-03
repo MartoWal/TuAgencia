@@ -105,9 +105,18 @@ public class AgencyDAO {
     }
 
     private String getAgencySelectProjection() {
-        return "SELECT a.*, (SELECT COUNT(*) FROM " + DatabaseHelper.TABLE_RATINGS
+        return "SELECT a.*, "
+                + "(SELECT COUNT(*) FROM " + DatabaseHelper.TABLE_RATINGS
                 + " r WHERE r." + DatabaseHelper.COL_RATING_AGENCY_ID + " = a." + DatabaseHelper.COL_AGENCY_ID
-                + ") AS rating_count FROM " + DatabaseHelper.TABLE_AGENCIES + " a ";
+                + ") AS rating_count, "
+                + "(SELECT COUNT(*) FROM " + DatabaseHelper.TABLE_VEHICLES
+                + " v WHERE v." + DatabaseHelper.COL_VEH_AGENCY_ID + " = a." + DatabaseHelper.COL_AGENCY_ID
+                + ") AS stock_count, "
+                + "(SELECT v." + DatabaseHelper.COL_VEH_IMAGE_PATH + " FROM " + DatabaseHelper.TABLE_VEHICLES
+                + " v WHERE v." + DatabaseHelper.COL_VEH_AGENCY_ID + " = a." + DatabaseHelper.COL_AGENCY_ID
+                + " AND v." + DatabaseHelper.COL_VEH_IMAGE_PATH + " IS NOT NULL AND v." + DatabaseHelper.COL_VEH_IMAGE_PATH + " != ''"
+                + " ORDER BY v." + DatabaseHelper.COL_VEH_ID + " DESC LIMIT 1) AS cover_image "
+                + "FROM " + DatabaseHelper.TABLE_AGENCIES + " a ";
     }
 
     /**
@@ -279,6 +288,16 @@ public class AgencyDAO {
         int ratingCountIdx = cursor.getColumnIndex("rating_count");
         if (ratingCountIdx >= 0 && !cursor.isNull(ratingCountIdx)) {
             agency.setCantidadCalificaciones(cursor.getInt(ratingCountIdx));
+        }
+
+        int stockCountIdx = cursor.getColumnIndex("stock_count");
+        if (stockCountIdx >= 0 && !cursor.isNull(stockCountIdx)) {
+            agency.setCantidadVehiculos(cursor.getInt(stockCountIdx));
+        }
+
+        int coverImgIdx = cursor.getColumnIndex("cover_image");
+        if (coverImgIdx >= 0 && !cursor.isNull(coverImgIdx)) {
+            agency.setCoverImageUrl(cursor.getString(coverImgIdx));
         }
 
         return agency;

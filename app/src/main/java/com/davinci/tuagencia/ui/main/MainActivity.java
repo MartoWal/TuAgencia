@@ -23,7 +23,9 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.widget.NestedScrollView;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.LinearSnapHelper;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.recyclerview.widget.SnapHelper;
 
 import com.davinci.tuagencia.R;
 import com.davinci.tuagencia.data.AgencyDAO;
@@ -99,6 +101,8 @@ public class MainActivity extends AppCompatActivity {
     private String currentSearchTerm = "";
     private String currentProvinceFilter = "";
     private String currentBrandFilter = "";
+    private boolean hasSyncedCloudVehiclesOnce = false;
+    private SnapHelper scrollySnapHelper;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -220,13 +224,84 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setupRecyclerView() {
-        rvAgencies.setLayoutManager(new LinearLayoutManager(this));
+        LinearLayoutManager layoutManager = new LinearLayoutManager(this);
+        rvAgencies.setLayoutManager(layoutManager);
         agencyAdapter = new AgencyAdapter(this, new ArrayList<>(), agency -> {
             Intent intent = new Intent(MainActivity.this, DetailAgencyActivity.class);
             intent.putExtra(DetailAgencyActivity.EXTRA_AGENCY_ID, agency.getId());
             startActivity(intent);
         });
         rvAgencies.setAdapter(agencyAdapter);
+
+        // Snap magnético vertical para Scrollytelling Full-Story
+        scrollySnapHelper = new LinearSnapHelper();
+        scrollySnapHelper.attachToRecyclerView(rvAgencies);
+
+        // Motor Scrollytelling 60 FPS: Escala, Profundidad y Parallax Multicapa
+        rvAgencies.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
+                super.onScrolled(recyclerView, dx, dy);
+                applyScrollytellingTransforms();
+            }
+
+            @Override
+            public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
+                super.onScrollStateChanged(recyclerView, newState);
+                if (newState == RecyclerView.SCROLL_STATE_IDLE) {
+                    updateScrollyChapterCounter();
+                }
+            }
+        });
+    }
+
+    /**
+     * Aplica transformaciones fluidas en tiempo real (escala, atenuación y parallax
+     * de foto hero + texto editorial) según la distancia de cada tarjeta al centro.
+     */
+    private void applyScrollytellingTransforms() {
+        int rvHeight = rvAgencies.getHeight();
+        if (rvHeight <= 0) return;
+
+        float rvCenterY = rvHeight / 2f;
+        int childCount = rvAgencies.getChildCount();
+
+        for (int i = 0; i < childCount; i++) {
+            View child = rvAgencies.getChildAt(i);
+            float childCenterY = (child.getTop() + child.getBottom()) / 2f;
+            float distanceRatio = (childCenterY - rvCenterY) / rvCenterY;
+            float clampedDist = Math.max(-1f, Math.min(1f, distanceRatio));
+            float absDist = Math.abs(clampedDist);
+
+            // Escala y opacidad para destacar la agencia protagonista
+            float scale = 1.0f - (0.06f * absDist);
+            float alpha = 1.0f - (0.34f * absDist);
+            child.setScaleX(scale);
+            child.setScaleY(scale);
+            child.setAlpha(alpha);
+
+            RecyclerView.ViewHolder vh = rvAgencies.getChildViewHolder(child);
+            if (vh instanceof AgencyAdapter.AgencyViewHolder) {
+                AgencyAdapter.AgencyViewHolder avh = (AgencyAdapter.AgencyViewHolder) vh;
+                // Parallax inverso en la foto hero y monograma
+                avh.ivHeroPhoto.setTranslationY(clampedDist * -52f);
+                avh.tvWatermark.setTranslationY(clampedDist * -36f);
+                // Desplazamiento sutil en el bloque editorial para profundidad multicapa
+                avh.layoutEditorialContent.setTranslationY(clampedDist * 18f);
+            }
+        }
+        updateScrollyChapterCounter();
+    }
+
+    private void updateScrollyChapterCounter() {
+        int total = agencyAdapter != null ? agencyAdapter.getItemCount() : 0;
+        if (total <= 0 || scrollySnapHelper == null || rvAgencies.getLayoutManager() == null) {
+            return;
+        }
+        View snapView = scrollySnapHelper.findSnapView(rvAgencies.getLayoutManager());
+        int currentPos = (snapView != null) ? rvAgencies.getChildAdapterPosition(snapView) : 0;
+        if (currentPos < 0) currentPos = 0;
+        tvAgenciesCount.setText(getString(R.string.scrolly_counter_format, currentPos + 1, total));
     }
 
     private void setupFilters() {
@@ -468,12 +543,18 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * Carga de catálogo para Clientes y Administradores.
+     * Carga de catálogo Scrollytelling para Clientes y Administradores.
+     * Sincroniza en segundo plano las portadas de vehículos desde Supabase una vez por sesión.
      */
     private void loadCatalogData() {
         pbLoading.setVisibility(View.VISIBLE);
 
         AppExecutors.getInstance().diskIO().execute(() -> {
+            if (!hasSyncedCloudVehiclesOnce) {
+                hasSyncedCloudVehiclesOnce = true;
+                vehicleDAO.syncAllVehiclesFromCloud();
+            }
+
             List<Agency> results = agencyDAO.filter(currentSearchTerm, currentProvinceFilter, currentBrandFilter, -1);
 
             AppExecutors.getInstance().mainThread().post(() -> {
@@ -481,14 +562,15 @@ public class MainActivity extends AppCompatActivity {
                 agencyAdapter.updateList(results);
 
                 int count = results.size();
-                tvAgenciesCount.setText(getString(R.string.agencies_count_format, count));
-
                 if (count == 0) {
+                    tvAgenciesCount.setText(getString(R.string.agencies_count_format, 0));
                     layoutEmptyState.setVisibility(View.VISIBLE);
                     rvAgencies.setVisibility(View.GONE);
                 } else {
+                    tvAgenciesCount.setText(getString(R.string.scrolly_counter_format, 1, count));
                     layoutEmptyState.setVisibility(View.GONE);
                     rvAgencies.setVisibility(View.VISIBLE);
+                    rvAgencies.post(this::applyScrollytellingTransforms);
                 }
             });
         });
