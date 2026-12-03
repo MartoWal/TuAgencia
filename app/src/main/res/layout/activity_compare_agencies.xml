@@ -14,7 +14,7 @@
             android:id="@+id/toolbarCompare"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            android:background="@color/primary"
+            android:background="@color/obsidian"
             app:navigationIcon="@drawable/ic_arrow_back"
             app:title="@string/title_compare"
             app:titleTextAppearance="@style/TuAgencia.ToolbarTitle"

@@ -1,51 +1,63 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Paleta Monocromática Automotriz Premium (Estilo Salón Digital Porsche/BMW/Audi) -->
-    <color name="primary">#0B0C0E</color>
-    <color name="primary_dark">#050607</color>
-    <color name="primary_light">#1C1E22</color>
-    <color name="color_accent">#0B0C0E</color>
+    <!-- Paleta Automotriz Showroom Oscuro: Obsidian, Metallic Gray & Crisp White -->
+    <color name="obsidian">#0A0C10</color>
+    <color name="obsidian_deep">#06070A</color>
+    <color name="obsidian_button">#141720</color>
+    <color name="obsidian_elevated">#1D212D</color>
 
-    <!-- Tonos Secundarios y Grafito -->
-    <color name="secondary">#3F424A</color>
-    <color name="secondary_light">#6B7280</color>
+    <!-- Acentos Metálicos (Gris Plata y Blanco Puro) -->
+    <color name="copper">#9CA3AF</color>
+    <color name="copper_bright">#FFFFFF</color>
+    <color name="copper_dark">#6B7280</color>
+    <color name="copper_subtle">#222633</color>
 
-    <!-- Superficies y Fondos -->
-    <color name="background">#F8F9FA</color>
-    <color name="surface">#FFFFFF</color>
-    <color name="surface_card">#FFFFFF</color>
-    <color name="surface_subtle">#F3F4F6</color>
+    <!-- Alias principales del sistema (Blanco para textos/íconos sobre superficies oscuras) -->
+    <color name="primary">#FFFFFF</color>
+    <color name="primary_dark">#06070A</color>
+    <color name="primary_light">#E5E7EB</color>
+    <color name="color_accent">#FFFFFF</color>
 
-    <!-- Tipografía de Alta Legibilidad -->
-    <color name="text_primary">#090A0C</color>
-    <color name="text_secondary">#4B5563</color>
-    <color name="text_muted">#9CA3AF</color>
+    <!-- Tonos Secundarios y Grafito Metálico -->
+    <color name="secondary">#9CA3AF</color>
+    <color name="secondary_light">#737B8E</color>
+
+    <!-- Superficies Showroom Oscuro -->
+    <color name="background">#0D0F14</color>
+    <color name="surface">#161922</color>
+    <color name="surface_card">#161922</color>
+    <color name="surface_subtle">#1E222E</color>
+
+    <!-- Tipografía Blanca y Gris Plata de Alta Legibilidad -->
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#A3AAB8</color>
+    <color name="text_muted">#6F7687</color>
     <color name="text_on_primary">#FFFFFF</color>
 
     <!-- Bordes Metálicos de Precisión -->
-    <color name="divider">#E5E7EB</color>
-    <color name="stroke">#E2E4E9</color>
-    <color name="stroke_card">#E5E7EB</color>
-    <color name="stroke_dark">#1C1E22</color>
+    <color name="divider">#252A36</color>
+    <color name="stroke">#323847</color>
+    <color name="stroke_card">#252B38</color>
+    <color name="stroke_dark">#4B5563</color>
 
-    <!-- Acentos Automotrices Vibrantes -->
-    <color name="success">#059669</color>
-    <color name="warning">#D97706</color>
-    <color name="error">#DC2626</color>
-    <color name="star_gold">#D97706</color>
-    <color name="accent_blue">#2563EB</color>
+    <!-- Acentos Funcionales calibrados para Modo Oscuro -->
+    <color name="success">#34D399</color>
+    <color name="warning">#F59E0B</color>
+    <color name="error">#F87171</color>
+    <color name="star_gold">#F5B942</color>
+    <color name="accent_blue">#60A5FA</color>
 
     <!-- Capas de Estado y Efectos Touch MDC -->
-    <color name="chip_bg">#F3F4F6</color>
-    <color name="chip_text">#111827</color>
-    <color name="card_ripple">#140B0C0E</color>
-    <color name="ripple_light">#20FFFFFF</color>
+    <color name="chip_bg">#1E2330</color>
+    <color name="chip_text">#FFFFFF</color>
+    <color name="card_ripple">#20FFFFFF</color>
+    <color name="ripple_light">#28FFFFFF</color>
 
-    <!-- Insignias de Flota (Pill Badges) -->
-    <color name="badge_new_car">#0B0C0E</color>
-    <color name="badge_new_car_text">#FFFFFF</color>
-    <color name="badge_used_car">#E5E7EB</color>
-    <color name="badge_used_car_text">#111827</color>
-    <color name="badge_both">#2E3138</color>
+    <!-- Insignias de Flota (Pill Badges Monocromáticos Showroom) -->
+    <color name="badge_new_car">#E5E7EB</color>
+    <color name="badge_new_car_text">#0A0C10</color>
+    <color name="badge_used_car">#242A38</color>
+    <color name="badge_used_car_text">#FFFFFF</color>
+    <color name="badge_both">#2C3240</color>
     <color name="badge_both_text">#FFFFFF</color>
 </resources>

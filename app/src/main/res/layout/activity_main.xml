@@ -8,7 +8,7 @@
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/primary"
+        android:background="@color/obsidian"
         android:theme="@style/ThemeOverlay.MaterialComponents.Dark.ActionBar"
         app:elevation="2dp">
 
@@ -16,7 +16,7 @@
             android:id="@+id/toolbarMain"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            android:background="@color/primary"
+            android:background="@color/obsidian"
             app:contentInsetStartWithNavigation="0dp"
             app:popupTheme="@style/ThemeOverlay.MaterialComponents.Light"
             app:subtitleTextAppearance="@style/TuAgencia.ToolbarSubtitle"
@@ -69,7 +69,7 @@
             android:id="@+id/layoutSearchAndFilters"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/primary"
+            android:background="@color/obsidian"
             android:orientation="vertical"
             android:paddingStart="16dp"
             android:paddingTop="6dp"
@@ -251,7 +251,7 @@
                     <com.google.android.material.card.MaterialCardView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:cardBackgroundColor="@color/primary"
+                        app:cardBackgroundColor="@color/obsidian"
                         app:cardCornerRadius="14dp"
                         app:cardElevation="3dp">
 
@@ -971,7 +971,7 @@
         android:layout_margin="20dp"
         android:contentDescription="@string/fab_add_agency_desc"
         android:src="@drawable/ic_add"
-        app:backgroundTint="@color/primary"
+        app:backgroundTint="@color/obsidian_button"
         app:elevation="4dp"
         app:tint="@color/text_on_primary" />
 

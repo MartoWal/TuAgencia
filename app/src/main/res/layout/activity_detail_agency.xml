@@ -15,7 +15,7 @@
             android:id="@+id/toolbarDetail"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            android:background="@color/primary"
+            android:background="@color/obsidian"
             app:navigationIcon="@drawable/ic_arrow_back"
             app:title="@string/title_detail_agency"
             app:titleTextAppearance="@style/TuAgencia.ToolbarTitle"
